@@ -14,6 +14,7 @@ import { Greeting } from "./Greeting.jsx";
 import { Photo } from "./Photo.jsx";
 import { Modal } from "./Modal.jsx";
 import { Icon } from "./Icon.jsx";
+import { MusicPlayer } from "./MusicPlayer.jsx";
 
 export function Menu({ data }) {
   const [lang, setLangState] = useState(getLang);
@@ -527,6 +528,17 @@ export function Menu({ data }) {
               alt="Qodra | قدرة"
             />
           </p>
+          <p className="credit-music">
+            {t("musicBy")}{" "}
+            <span dir="ltr">Duet Musette · Kevin MacLeod</span>{" · "}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              CC BY 4.0
+            </a>
+          </p>
           <a
             className="credit-link credit-wa"
             href="https://wa.me/201040580225"
@@ -540,6 +552,7 @@ export function Menu({ data }) {
           </a>
         </div>
       </footer>
+      <MusicPlayer t={t} />
       {qty > 0 && !open && (
         <button className="floating" onClick={() => setOpen(true)}>
           <span>
