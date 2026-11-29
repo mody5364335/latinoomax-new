@@ -16,6 +16,7 @@ export function orderText(s, customer, lines, total) {
     "",
     ...lines.flatMap((l, n) => [
       `${n + 1}. ${l.item.name}${l.item.variant ? " (" + l.item.variant + ")" : ""}${spice(l)}`,
+      ...(l.half ? [`  نص أول: ${l.half.a} | نص تاني: ${l.half.b}`] : []),
       `الكمية: ${l.qty} × سعر الصنف: ${money(l.item.price)}`,
       ...l.addons.map(
         (a) =>

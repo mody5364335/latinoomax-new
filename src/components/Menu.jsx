@@ -43,6 +43,8 @@ export function Menu({ data }) {
     [selected, setSelected] = useState(null),
     [extra, setExtra] = useState([]),
     [spice, setSpice] = useState(false),
+    [half, setHalf] = useState({ a: "", b: "" }),
+    [halfTry, setHalfTry] = useState(false),
     [cart, setCart] = useState(() => read(CART, [])),
     [open, setOpen] = useState(false),
     [notice, setNotice] = useState(""),
@@ -159,18 +161,27 @@ export function Menu({ data }) {
     setSelected(first);
     setExtra([]);
     setSpice(hasSpice(first) && spicyDefault(first));
+    setHalf({ a: "", b: "" });
+    setHalfTry(false);
   }
+  const isHalf = (i) => i && i.name === "بيتزا اختيارك";
   function add() {
+    const hf = isHalf(selected) ? { a: half.a.trim(), b: half.b.trim() } : null;
+    if (hf && (!hf.a || !hf.b)) {
+      setHalfTry(true);
+      setTimeout(() => document.getElementById("half-box")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+      return;
+    }
     let extras = [...extra].sort(),
       sp = hasSpice(selected) ? spice : null,
-      key = selected.id + "|" + extras.join(",") + (sp === null ? "" : sp ? "|hot" : "|normal");
+      key = selected.id + "|" + extras.join(",") + (sp === null ? "" : sp ? "|hot" : "|normal") + (hf ? "|h:" + hf.a + "+" + hf.b : "");
     setCart((c) => {
       let found = c.find((l) => l.key === key);
       return found
         ? c.map((l) =>
             l.key === key ? { ...l, qty: Math.min(l.qty + 1, 99) } : l,
           )
-        : [...c, { key, id: selected.id, extras, qty: 1, spice: sp }];
+        : [...c, { key, id: selected.id, extras, qty: 1, spice: sp, half: hf }];
     });
     setSelected(null);
     setNotice(t("addedToast"));
@@ -605,6 +616,21 @@ export function Menu({ data }) {
               </label>
             </>
           ) : <strong>{money(selected.price)}</strong>}
+          {isHalf(selected) && (
+            <>
+              <h3 id="half-box">{t("halfTitle")}</h3>
+              <p className="muted">{t("halfNote")}</p>
+              <label className="field">
+                {t("halfA")}
+                <input type="text" maxLength={60} value={half.a} onChange={(e) => setHalf({ ...half, a: e.target.value })} />
+              </label>
+              <label className="field">
+                {t("halfB")}
+                <input type="text" maxLength={60} value={half.b} onChange={(e) => setHalf({ ...half, b: e.target.value })} />
+              </label>
+              {halfTry && (!half.a.trim() || !half.b.trim()) && <p className="error">{t("halfNeeded")}</p>}
+            </>
+          )}
           {hasSpice(selected) && (
             <>
               <h3>{t("spiceTitle")}</h3>
@@ -697,6 +723,9 @@ export function Menu({ data }) {
                       <b>{iName(l.item)}</b>
                       {l.spice != null && (
                         <p className="muted">{l.spice ? t("spiceHot") : t("spiceNormal")}</p>
+                      )}
+                      {l.half && (
+                        <p className="muted">{t("halfA")}: {l.half.a} | {t("halfB")}: {l.half.b}</p>
                       )}
                       {l.addons.map((a) => (
                         <p key={a.id} className="muted">
