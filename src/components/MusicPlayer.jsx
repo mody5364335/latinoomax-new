@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 
-// Calm background music. Browsers block autoplay, so it starts on the first tap
-// and the choice is remembered for the next visit.
-const SRC = "./music/duet-musette.mp3";
+// Calm background music: the house track, then the CC BY track, looping.
+// Browsers block autoplay, so it starts on the first tap and the choice is
+// remembered for the next visit.
+const TRACKS = ["./music/la-vie-elegante.mp3", "./music/duet-musette.mp3"];
 const KEY = "latino-music-v1";
 const VOL = 0.3;
 
@@ -23,6 +24,7 @@ export function MusicPlayer({ t }) {
   const el = useRef(null);
   const fade = useRef(0);
   const [playing, setPlaying] = useState(false);
+  const [track, setTrack] = useState(0);
 
   const ramp = (to) => {
     const a = el.current;
@@ -82,9 +84,11 @@ export function MusicPlayer({ t }) {
     if (!a) return;
     if (playing) {
       a.volume = 0;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
       ramp(VOL);
     } else clearInterval(fade.current);
-  }, [playing]);
+  }, [playing, track]);
 
   useEffect(
     () => () => {
@@ -99,11 +103,11 @@ export function MusicPlayer({ t }) {
     <>
       <audio
         ref={el}
-        src={SRC}
-        loop
+        src={TRACKS[track]}
         preload="metadata"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onEnded={() => setTrack((i) => (i + 1) % TRACKS.length)}
       />
       <button
         type="button"

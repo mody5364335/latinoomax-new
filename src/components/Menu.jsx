@@ -530,6 +530,9 @@ export function Menu({ data }) {
           </p>
           <p className="credit-music">
             {t("musicBy")}{" "}
+            <span dir="ltr">La Vie Élégante · Jakob Welik</span>
+          </p>
+          <p className="credit-music">
             <span dir="ltr">
               Duet Musette · Kevin MacLeod (
               <a
