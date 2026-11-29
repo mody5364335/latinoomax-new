@@ -173,3 +173,11 @@ body:has(.floating) .music-player{bottom:88px}
 @media(max-width:700px){.music-player{width:46px;height:46px;left:12px;bottom:14px}.music-center{width:21px;height:21px}body:has(.floating) .music-player{bottom:82px}}
 .credit-music{margin:0;font-size:10px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
 .credit-music a{text-decoration:underline;color:var(--muted)}
+.menu-header{direction:ltr}
+html[dir="rtl"] .menu-header>*{direction:rtl}
+html[dir="ltr"] .menu-header>*{direction:ltr}
+.menu-header>.primary{order:1}
+.menu-header>.lang-toggle{order:2}
+.menu-header>.greeting{order:3;margin-left:auto}
+.menu-header>.brand{order:4}
+@media(max-width:700px){.menu-header>.brand{order:0;flex:0 0 100%;justify-content:flex-end}.menu-header .greeting{order:3;width:auto;flex:1;justify-content:flex-end;margin-left:0}}

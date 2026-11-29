@@ -4,7 +4,7 @@ import { money, norm, url } from "../lib/format.js";
 import { defaults } from "../lib/defaults.js";
 import { sectionOf } from "../lib/sections.js";
 import { valid } from "../lib/data.js";
-import { download, hash } from "../lib/adminTools.js";
+import { download, hash, publish, forgetToken } from "../lib/adminTools.js";
 import { Photo } from "./Photo.jsx";
 import { Modal } from "./Modal.jsx";
 import { Settings } from "./Settings.jsx";
@@ -31,7 +31,7 @@ export function Admin({ published }) {
       store(DRAFT, d);
       setData(d);
       setMessage(
-        "اتحفظ في المسودة المحلية فقط. صدّر items.json وارفعه على GitHub للنشر.",
+        "اتحفظ كمسودة. دوس \"نشر على الموقع\" عشان ينزل للزباين.",
       );
       return true;
     } catch {
@@ -257,8 +257,8 @@ export function Admin({ published }) {
       <main className="admin">
         <h1>لوحة التحكم المحلية</h1>
         <p className="notice">
-          المحرر ده بيحفظ مسودة في المتصفح فقط. القفل مش حماية سيرفر ومش حساب
-          نشر. عشان التعديلات تظهر للكل، صدّر items.json وارفعه على GitHub.
+          المحرر ده بيحفظ مسودة في المتصفح. القفل مش حماية سيرفر. دوس "نشر على الموقع"
+          عشان التعديلات تظهر للكل (محتاج GitHub token مرة واحدة على الجهاز ده).
           متخزنش بيانات عملاء هنا.
         </p>
         {err && (
@@ -325,6 +325,26 @@ export function Admin({ published }) {
                 }
               >
                 تصدير items.json للنشر
+              </button>
+              <button
+                className="accent"
+                onClick={async () => {
+                  if (!confirm("تنشر التعديلات على الموقع للزباين دلوقتي؟")) return;
+                  try {
+                    setMessage("جاري النشر...");
+                    await publish(JSON.stringify(data, null, 2));
+                    setErr("");
+                    setMessage("اتنشر. التعديل بيظهر على الموقع خلال دقيقة تقريباً.");
+                  } catch (e) {
+                    setMessage("");
+                    setErr(e.message);
+                  }
+                }}
+              >
+                نشر على الموقع
+              </button>
+              <button className="secondary" onClick={() => { forgetToken(); setMessage("اتمسح التوكن من الجهاز ده."); }}>
+                مسح التوكن
               </button>
               <button className="secondary" onClick={exportExcel}>
                 تصدير Excel

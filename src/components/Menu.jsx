@@ -526,7 +526,6 @@ export function Menu({ data }) {
         <p>
           {t("footOrder")}
         </p>
-        <a href="./admin.html">{t("adminLink")}</a>
         <div className="credit">
           <p className="credit-rights" dir="ltr">
             LatinooMax Restaurant &amp; Cafe. All Rights Reserved 2026 - 2027
