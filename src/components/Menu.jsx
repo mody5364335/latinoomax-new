@@ -531,7 +531,7 @@ export function Menu({ data }) {
           <p className="credit-music">
             {t("musicBy")}{" "}
             <span dir="ltr">
-              Duet Musette · Kevin MacLeod ({" "}
+              Duet Musette · Kevin MacLeod (
               <a
                 href="https://creativecommons.org/licenses/by/4.0/"
                 target="_blank"
