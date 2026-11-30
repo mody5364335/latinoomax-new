@@ -205,3 +205,10 @@ html[dir="ltr"] .menu-header>.brand-block>.greeting{direction:ltr}
 @media(max-width:700px){
   dialog.detail .detail-photo{max-height:40dvh}
 }
+
+/* v23 (mobile only): show the whole product photo on cards and in the item dialog (photos are 3:4, so no crop); desktop unchanged */
+@media(max-width:700px){
+  .card-photo{aspect-ratio:3/4}
+  .card-photo img{object-fit:contain;object-position:50% 50%}
+  .detail-photo,dialog.detail .detail-photo{aspect-ratio:3/4;max-height:none;object-fit:contain;object-position:50% 50%}
+}

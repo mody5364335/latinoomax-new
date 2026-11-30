@@ -42,7 +42,8 @@ export function Menu({ data }) {
     [count, setCount] = useState(24),
     [selected, setSelected] = useState(null),
     [extra, setExtra] = useState([]),
-    [spice, setSpice] = useState(false),
+    [spice, setSpice] = useState(null),
+    [spiceTry, setSpiceTry] = useState(false),
     [half, setHalf] = useState({ a: "", b: "" }),
     [halfTry, setHalfTry] = useState(false),
     [cart, setCart] = useState(() => read(CART, [])),
@@ -177,7 +178,8 @@ export function Menu({ data }) {
     const first = sizes[0] || i;
     setSelected(first);
     setExtra([]);
-    setSpice(hasSpice(first) && spicyDefault(first));
+    setSpice(null);
+    setSpiceTry(false);
     setHalf({ a: "", b: "" });
     setHalfTry(false);
   }
@@ -187,6 +189,11 @@ export function Menu({ data }) {
     if (hf && (!hf.a || !hf.b)) {
       setHalfTry(true);
       setTimeout(() => document.getElementById("half-box")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+      return;
+    }
+    if (hasSpice(selected) && spice === null) {
+      setSpiceTry(true);
+      setTimeout(() => document.getElementById("spice-box")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
       return;
     }
     let extras = [...extra].sort(),
@@ -655,15 +662,16 @@ export function Menu({ data }) {
           )}
           {hasSpice(selected) && (
             <>
-              <h3>{t("spiceTitle")}</h3>
+              <h3 id="spice-box">{t("spiceTitle")}</h3>
               <label className="check addon size">
-                <input type="radio" name="spice" checked={!spice} onChange={() => setSpice(false)} />
+                <input type="radio" name="spice" checked={spice === false} onChange={() => setSpice(false)} />
                 <span>{t("spiceNormal")}</span>
               </label>
               <label className="check addon size">
-                <input type="radio" name="spice" checked={spice} onChange={() => setSpice(true)} />
+                <input type="radio" name="spice" checked={spice === true} onChange={() => setSpice(true)} />
                 <span>{t("spiceHot")}</span>
               </label>
+              {spiceTry && spice === null && <p className="error" role="alert">{t("spiceNeeded")}</p>}
             </>
           )}
           {(() => {
