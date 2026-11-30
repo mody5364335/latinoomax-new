@@ -180,6 +180,7 @@ export const menuEn = {
 "باستا لازنيا لحم": "Beef Lasagna Pasta",
 "اضافه دجاج كرسبي زنجر": "Extra Crispy Zinger Chicken",
 "استافت كراست اضافة": "Extra Stuffed Crust",
+"اطراف سوسيس اضافة": "Extra Sausage Crust",
 "مشروم اضافة": "Extra Mushroom",
 "حبة كاملة اضافة": "Extra Whole Pie",
 "رانش اضافة": "Extra Ranch",
