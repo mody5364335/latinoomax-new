@@ -507,7 +507,35 @@ export const menuEn = {
 "سندوتش سجق عرض": "Sausage Sandwich (Offer)",
 "مولتن كيك عرض": "Molten Cake (Offer)",
 "2 كولا عرض": "2 Colas (Offer)",
-"1 بيتزا عرض": "1 Pizza (Offer)"
+"1 بيتزا عرض": "1 Pizza (Offer)",
+// v22: names that had no English yet (approved by Yousef, 30 Nov 2026; uncertain ones confirmed by Mohamed). Latin-brand names are transliterated, not invented.
+"ايس": "Ice",
+"دووم": "Doum",
+"سوبيا": "Sobia",
+"سبيرو سباتس": "Spiro Spathis",
+"ايمانسية": "Emansia",
+"جمبريتو": "Gamberetto",
+"نجرسكو": "Negresco",
+"فولكانو ريد صوص": "Volcano Red Sauce",
+"الحبة الكاملة": "Whole Pie",
+"ماكس ماكس": "Max Max",
+"دابل دجلر برجر": "Double Diggler Burger",
+"كراميلو برجر": "Caramelo Burger",
+"شيتوس بيف ديلوكس برجر": "Cheetos Beef Deluxe Burger",
+"جون جانا كيك": "John Jana Cake",
+"لاتينوز تشيزي": "Latinos Cheesy",
+"فروليتا فروتي": "Fruolita Fruity",
+"اضافه فتله": "Extra Tea Bag",
+"ممبار": "Mombar",
+"الوميت فرايد فرايز تشيز تشيز": "Omelette Fried Fries Cheese Cheese",
+"فرايز بيف بيف": "Beef Beef Fries",
+"فرسكس فرايز": "Fersex Fries",
+"فايركتا مشوى سندوتش": "Grilled Fajita Sandwich",
+"كرسبينو سندوتش": "Crispino Sandwich",
+"لاتينو بولو": "Latino Polo",
+"بيتزا اختيارك": "Your Choice Pizza",
+"سحور البطل": "Hero's Suhoor",
+"سموكي لاتينو": "Smoky Latino"
 },
 "descriptions": {
 "حليب، آيس كريم، موز": "Milk, ice cream, banana",
@@ -792,7 +820,11 @@ export const menuEn = {
 "ماتشا وحليب، فانيليا": "Matcha and milk, vanilla",
 "ماتشا وحليب، كراميل": "Matcha and milk, caramel",
 "طبق، بطاطس": "Plate, fries",
-"طبق، موزاريلا": "Plate, mozzarella"
+"طبق، موزاريلا": "Plate, mozzarella",
+// v22: descriptions that had no English yet
+"إضافة صوص باربكيو، كيوي حسب اختيارك": "Extra BBQ sauce, kiwi as you choose",
+"مشروب من دووم": "Doum drink",
+"مشروب من سوبيا": "Sobia drink"
 },
 "groups": {
 "بيتزا استيك مشوى": "Grilled Steak Pizza",
