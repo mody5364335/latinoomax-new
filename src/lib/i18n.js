@@ -58,7 +58,6 @@ const UI = {
   spiceTitle: ["الشطة", "Spice"],
   spiceNormal: ["عادي", "Normal"],
   spiceHot: ["حار", "Spicy"],
-  spiceNeeded: ["يجب اختيار مستوى الشطة لإتمام الطلب", "Please choose the spice level to complete your order"],
   halfTitle: ["نص ونص: اختار النصين", "Half and half: pick your two halves"],
   halfNote: ["اكتب النص الأول والنص التاني اللي عايزهم على البيتزا.", "Write the two toppings you want on each half."],
   halfA: ["النص الأول", "First half"],
