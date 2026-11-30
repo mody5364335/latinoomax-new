@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 
-export function Modal({ title, children, onClose, closeLabel = "إغلاق" }) {
+export function Modal({ title, children, onClose, closeLabel = "إغلاق", className = "" }) {
   let r = useRef();
   useEffect(() => {
     r.current.showModal();
@@ -12,6 +12,7 @@ export function Modal({ title, children, onClose, closeLabel = "إغلاق" }) {
   return (
     <dialog
       ref={r}
+      className={className || undefined}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

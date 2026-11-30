@@ -192,3 +192,16 @@ html[dir="ltr"] .menu-header>.brand-block>.greeting{direction:ltr}
 .search-clear:hover{color:var(--green);background:var(--mint)}
 .search-count{margin:10px 0 0;font-size:11px}
 .empty-row{text-align:center;color:var(--muted);padding:26px 12px;white-space:normal}
+
+/* v20: item dialog — on desktop the photo sits beside the options so the size choice is visible without scrolling */
+@media(min-width:701px){
+  dialog.detail.sizes{width:min(880px,calc(100% - 24px))}
+  dialog.detail.sizes .detail-grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:26px;align-items:start}
+  dialog.detail.sizes .detail-media{position:sticky;top:0}
+  dialog.detail.sizes .detail-photo{max-height:none}
+  dialog.detail.sizes .detail-info>p:first-child{margin-top:0}
+}
+/* v20: keep the photo from eating a short phone screen; the size choice stays close to the top */
+@media(max-width:700px){
+  dialog.detail .detail-photo{max-height:40dvh}
+}

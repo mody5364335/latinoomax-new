@@ -50,6 +50,23 @@ export function Menu({ data }) {
     [notice, setNotice] = useState(""),
     [error, setError] = useState("");
   const featureTrack = useRef(null);
+  const listAnchor = useRef(null);
+  const firstListRender = useRef(true);
+  // Switching category or section brings the visitor to the start of the item list,
+  // just under the sticky category bar, instead of keeping the old scroll position.
+  useEffect(() => {
+    if (firstListRender.current) {
+      firstListRender.current = false;
+      return;
+    }
+    const el = listAnchor.current;
+    if (!el) return;
+    const bar = document.querySelector(".categories");
+    const barHeight = bar && window.getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0;
+    const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - barHeight - 8);
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+  }, [cat, section]);
   const [customer, setCustomer] = useState({
     name: "",
     address: "",
@@ -390,7 +407,7 @@ export function Menu({ data }) {
               </div>
             </nav>
             <div>
-              <div className="results">
+              <div className="results" ref={listAnchor}>
                 <h3>
                   {deferredQuery.trim()
                     ? t("searchResults")
@@ -585,8 +602,12 @@ export function Menu({ data }) {
         </div>
       )}
       {selected && (
-        <Modal title={selected.group ? locGroup(lang, selected.group) : iName(selected)} closeLabel={t("close")} onClose={() => setSelected(null)}>
+        <Modal className={`detail${selected.group || /بيتزا كبير/.test(selected.category) ? " sizes" : ""}`} title={selected.group ? locGroup(lang, selected.group) : iName(selected)} closeLabel={t("close")} onClose={() => setSelected(null)}>
+          <div className="detail-grid">
+          <div className="detail-media">
           <Photo item={selected} className="detail-photo" />
+          </div>
+          <div className="detail-info">
           <p>
             {selected.description ? iDesc(selected) : locCat(lang, selected.category)} {selected.variant}
           </p>
@@ -696,6 +717,8 @@ export function Menu({ data }) {
                 ),
             )}</bdi>
           </button>
+          </div>
+          </div>
         </Modal>
       )}
       {open && (
