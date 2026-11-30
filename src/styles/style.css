@@ -16,7 +16,7 @@
 .categories{display:block}
 
 .greeting{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap}.greeting svg{color:var(--orange);flex:none}
-@media(max-width:700px){.menu-header{flex-wrap:wrap;column-gap:10px;row-gap:7px}.menu-header .greeting{order:3;width:100%;font-size:11px;justify-content:flex-start}.categories .menu-sections{gap:6px}.categories .menu-sections button{padding:10px 4px;font-size:11px;min-width:0;white-space:nowrap}}
+@media(max-width:700px){.menu-header{flex-wrap:wrap;column-gap:10px;row-gap:7px}.menu-header .greeting{font-size:11px;justify-content:flex-end}.categories .menu-sections{gap:6px}.categories .menu-sections button{padding:10px 4px;font-size:11px;min-width:0;white-space:nowrap}}
 
 .card-body .item-description{font-size:10px;line-height:1.6;color:var(--muted);margin:-6px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.card-body:has(.item-description) h3{margin-bottom:10px}
 
@@ -178,6 +178,17 @@ html[dir="rtl"] .menu-header>*{direction:rtl}
 html[dir="ltr"] .menu-header>*{direction:ltr}
 .menu-header>.primary{order:1}
 .menu-header>.lang-toggle{order:2}
-.menu-header>.greeting{order:3;margin-left:auto}
-.menu-header>.brand{order:4}
-@media(max-width:700px){.menu-header>.brand{order:0;flex:0 0 100%;justify-content:flex-end}.menu-header .greeting{order:3;width:auto;flex:1;justify-content:flex-end;margin-left:0}}
+.menu-header>.brand-block{order:3;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+html[dir] .menu-header>.brand-block{direction:ltr}
+html[dir="rtl"] .menu-header>.brand-block>.greeting{direction:rtl}
+html[dir="ltr"] .menu-header>.brand-block>.greeting{direction:ltr}
+@media(max-width:700px){.menu-header>.brand-block{order:0;flex:0 0 100%;margin-left:0;align-items:flex-end}.menu-header>.lang-toggle{margin-right:auto}}
+
+/* Admin quick search */
+.search-field{position:relative;display:block}
+.filters .search-field input{padding:11px 40px 11px 38px}
+.search-icon{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:13px;color:var(--muted);pointer-events:none}
+.search-clear{position:absolute;top:50%;transform:translateY(-50%);inset-inline-end:8px;background:none;color:var(--muted);font-size:20px;line-height:1;padding:2px 9px;border-radius:8px}
+.search-clear:hover{color:var(--green);background:var(--mint)}
+.search-count{margin:10px 0 0;font-size:11px}
+.empty-row{text-align:center;color:var(--muted);padding:26px 12px;white-space:normal}

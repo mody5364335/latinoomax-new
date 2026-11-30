@@ -104,7 +104,7 @@ export function MusicPlayer({ t }) {
       <audio
         ref={el}
         src={TRACKS[track]}
-        preload="metadata"
+        preload="none"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setTrack((i) => (i + 1) % TRACKS.length)}

@@ -253,12 +253,14 @@ export function Menu({ data }) {
   return (
     <>
       <header className="menu-header">
-        <a href="./" className="brand">
-          <span className="brand-plaque">
-            <img className="brand-logo" src={brandLogo} alt={s.brand} />
-          </span>
-        </a>
-        <Greeting t={t} />
+        <div className="brand-block">
+          <a href="./" className="brand">
+            <span className="brand-plaque">
+              <img className="brand-logo" src={brandLogo} alt={s.brand} />
+            </span>
+          </a>
+          <Greeting t={t} />
+        </div>
         <button className="lang-toggle" lang={isEn ? "ar" : "en"} aria-label={t("langAria")}
           onClick={() => setLang(isEn ? "ar" : "en")}>{t("langBtn")}</button>
         <button className="primary" onClick={() => setOpen(true)}>

@@ -26,6 +26,14 @@ export function Admin({ published }) {
     [settings, setSettings] = useState(false);
   let exists = !!read(LOCK, null),
     s = { ...defaults, ...data.settings };
+  let q = norm(query).toLowerCase();
+  let visible = data.items
+    .filter(
+      (i) =>
+        (!cat || cat === i.category) &&
+        norm(i.name + " " + i.category).toLowerCase().includes(q),
+    )
+    .sort((a, b) => a.priority - b.priority);
   function update(d) {
     try {
       store(DRAFT, d);
@@ -379,12 +387,28 @@ export function Admin({ published }) {
               </button>
             </div>
             <div className="filters">
-              <input
-                aria-label="بحث الأدمن"
-                placeholder="ابحث بالاسم أو القسم..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+              <label className="search-field">
+                <svg className="search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.6-3.6" />
+                </svg>
+                <input
+                  aria-label="بحث الأدمن"
+                  placeholder="اكتب اسم الصنف للبحث السريع..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="search-clear"
+                    aria-label="مسح البحث"
+                    onClick={() => setQuery("")}
+                  >
+                    ×
+                  </button>
+                )}
+              </label>
               <select
                 aria-label="قسم الأدمن"
                 value={cat}
@@ -396,6 +420,11 @@ export function Admin({ published }) {
                 ))}
               </select>
             </div>
+            <p className="search-count muted" role="status">
+              {query || cat
+                ? `${visible.length} نتيجة من ${data.items.length} صنف`
+                : `${data.items.length} صنف في المنيو`}
+            </p>
             <div className="panel table">
               <table>
                 <thead>
@@ -413,14 +442,7 @@ export function Admin({ published }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.items
-                    .filter(
-                      (i) =>
-                        (!cat || cat === i.category) &&
-                        norm(i.name + " " + i.category).includes(norm(query)),
-                    )
-                    .sort((a, b) => a.priority - b.priority)
-                    .map((i) => (
+                  {visible.map((i) => (
                       <tr key={i.id}>
                         <td>{i.name}</td>
                         <td>{i.category}</td>
@@ -441,6 +463,13 @@ export function Admin({ published }) {
                         </td>
                       </tr>
                     ))}
+                  {!visible.length && (
+                    <tr>
+                      <td colSpan={6} className="empty-row">
+                        مفيش صنف بالاسم ده. جرب كلمة تانية أو غيّر القسم.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
