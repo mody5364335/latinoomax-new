@@ -425,7 +425,7 @@ export function Menu({ data }) {
                       aria-label={t("details", { x: i.group ? locGroup(lang, i.group) : iName(i) })}
                       onClick={() => details(i)}
                     >
-                      <Photo item={i} />
+                      <Photo item={i} mobile />
                       {i.offer && <span className="badge">{t("offerTag")}</span>}
                     </button>
                     <div className="card-body">
@@ -605,7 +605,7 @@ export function Menu({ data }) {
         <Modal className={`detail${selected.group || /بيتزا كبير/.test(selected.category) ? " sizes" : ""}`} title={selected.group ? locGroup(lang, selected.group) : iName(selected)} closeLabel={t("close")} onClose={() => setSelected(null)}>
           <div className="detail-grid">
           <div className="detail-media">
-          <Photo item={selected} className="detail-photo" />
+          <Photo item={selected} className="detail-photo" mobile />
           </div>
           <div className="detail-info">
           <p>
