@@ -33,18 +33,22 @@ export function download(name, body, type = "application/json") {
 
 const GH_REPO = "mody5364335/latinoomax-new";
 const GH_TOKEN = "latino-gh-token-v1";
+// التوكن بيتحفظ في sessionStorage: التاب ده بس، وبيتمسح أول ما التاب يتقفل.
+// مش في localStorage لأن أوريجن github.io مشترك بين كل مشاريع الحساب.
+const jar = () => (typeof sessionStorage !== "undefined" ? sessionStorage : localStorage);
 export const hasToken = () => {
-  try { return !!localStorage.getItem(GH_TOKEN); } catch { return false; }
+  try { return !!jar().getItem(GH_TOKEN); } catch { return false; }
 };
 export function forgetToken() {
+  try { jar().removeItem(GH_TOKEN); } catch {}
   try { localStorage.removeItem(GH_TOKEN); } catch {}
 }
 // Publishes items.json straight to the repo (GitHub Pages then serves it).
-// The token is typed once on the owner's own device and kept only in this browser.
+// The token is typed once per browser tab and kept only in that tab.
 export async function publish(body) {
-  let token = localStorage.getItem(GH_TOKEN);
+  let token = jar().getItem(GH_TOKEN);
   if (!token) {
-    token = (prompt("GitHub token (مرة واحدة بس على الجهاز ده)") || "").trim();
+    token = (prompt("GitHub token (بيتحفظ في التاب ده بس)") || "").trim();
     if (!token) throw Error("اتلغى النشر");
   }
   const api = `https://api.github.com/repos/${GH_REPO}/contents/items.json`;
@@ -66,6 +70,6 @@ export async function publish(body) {
     body: JSON.stringify({ message: "Menu update from admin", content: btoa(bin), sha }),
   });
   if (!r.ok) throw Error("فشل النشر (" + r.status + ")");
-  try { localStorage.setItem(GH_TOKEN, token); } catch {}
+  try { jar().setItem(GH_TOKEN, token); } catch {}
   return true;
 }

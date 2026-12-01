@@ -1,21 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { DRAFT, read } from "./lib/storage.js";
 import { valid } from "./lib/data.js";
+import { usePublished } from "./lib/load.js";
 import { Menu } from "./components/Menu.jsx";
-import { Admin } from "./components/Admin.jsx";
 
+// صفحة المنيو بس. المحرر اتنقل لملف منفصل (AdminApp) عشان كود اللوحة ميتنزّلش للزباين.
 export function App() {
-  let [data, setData] = useState(null),
-    [error, setError] = useState("");
-  useEffect(() => {
-    fetch("./items.json", { cache: "no-cache" })
-      .then((r) => {
-        if (!r.ok) throw Error("تعذر تحميل المنيو");
-        return r.json();
-      })
-      .then((d) => setData(valid(d)))
-      .catch((e) => setError(e.message));
-  }, []);
+  let { data, error } = usePublished();
   if (error)
     return (
       <main className="empty">
@@ -31,14 +22,13 @@ export function App() {
         بنجهز المنيو...
       </div>
     );
-  let isAdmin = location.pathname.endsWith("/admin.html");
   let shown = data;
-  if (!isAdmin && new URLSearchParams(location.search).has("preview")) {
+  if (new URLSearchParams(location.search).has("preview")) {
     try {
       shown = valid(read(DRAFT, data));
     } catch {
       shown = data;
     }
   }
-  return isAdmin ? <Admin published={data} /> : <Menu data={shown} />;
+  return <Menu data={shown} />;
 }

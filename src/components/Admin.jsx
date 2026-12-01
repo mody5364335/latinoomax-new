@@ -75,6 +75,10 @@ export function Admin({ published }) {
         let sc = document.createElement("script");
         sc.src =
           "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+        // نفس نسخة 0.18.5 بالظبط: لو الملف اتغير على الـ CDN المتصفح يرفضه.
+        sc.integrity =
+          "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";
+        sc.crossOrigin = "anonymous";
         sc.onload = res;
         sc.onerror = () =>
           rej(Error("تعذر تحميل أدوات Excel. استخدم JSON أو حاول لاحقاً."));
@@ -266,8 +270,8 @@ export function Admin({ published }) {
         <h1>لوحة التحكم المحلية</h1>
         <p className="notice">
           المحرر ده بيحفظ مسودة في المتصفح. القفل مش حماية سيرفر. دوس "نشر على الموقع"
-          عشان التعديلات تظهر للكل (محتاج GitHub token مرة واحدة على الجهاز ده).
-          متخزنش بيانات عملاء هنا.
+          عشان التعديلات تظهر للكل (محتاج GitHub token مرة واحدة في التاب ده، وبيتمسح
+          لما تقفل التاب). متخزنش بيانات عملاء هنا.
         </p>
         {err && (
           <p className="error" role="alert">

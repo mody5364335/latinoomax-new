@@ -42,7 +42,7 @@ export function Menu({ data }) {
     [count, setCount] = useState(24),
     [selected, setSelected] = useState(null),
     [extra, setExtra] = useState([]),
-    [spice, setSpice] = useState(null),
+    [spice, setSpice] = useState(false),
     [half, setHalf] = useState({ a: "", b: "" }),
     [halfTry, setHalfTry] = useState(false),
     [cart, setCart] = useState(() => read(CART, [])),
@@ -177,7 +177,7 @@ export function Menu({ data }) {
     const first = sizes[0] || i;
     setSelected(first);
     setExtra([]);
-    setSpice(null);
+    setSpice(hasSpice(first) && spicyDefault(first));
     setHalf({ a: "", b: "" });
     setHalfTry(false);
   }
@@ -657,11 +657,11 @@ export function Menu({ data }) {
             <>
               <h3>{t("spiceTitle")}</h3>
               <label className="check addon size">
-                <input type="radio" name="spice" checked={spice === false} onChange={() => setSpice(false)} />
+                <input type="radio" name="spice" checked={!spice} onChange={() => setSpice(false)} />
                 <span>{t("spiceNormal")}</span>
               </label>
               <label className="check addon size">
-                <input type="radio" name="spice" checked={spice === true} onChange={() => setSpice(true)} />
+                <input type="radio" name="spice" checked={spice} onChange={() => setSpice(true)} />
                 <span>{t("spiceHot")}</span>
               </label>
             </>
