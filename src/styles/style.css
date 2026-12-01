@@ -215,3 +215,67 @@ picture{display:contents}
   .card-photo .placeholder{aspect-ratio:3/4}
   .detail-photo,dialog.detail .detail-photo{aspect-ratio:auto;height:auto;max-height:42dvh;object-fit:contain;object-position:50% 50%}
 }
+
+/* ===== v28 (Yousef's Dec 1 review) ===== */
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Featured: the header arrows become small side arrows; track scrollbar hidden; hover shadow gets room */
+.offer-controls{position:static}
+.offer-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:34px;height:34px;background:#231710f2;box-shadow:0 4px 14px #000a}
+.offer-arrow.offer-prev{inset-inline-start:10px}
+.offer-arrow.offer-next{inset-inline-end:10px}
+.feature-track{scrollbar-width:none;margin:-12px -4px 0;padding:12px 4px 30px}
+.feature-track::-webkit-scrollbar{display:none}
+/* the photo reaches further under a deeper fade, so no hard cut line */
+.feature-card>img,.feature-card>.placeholder{width:calc(var(--panel)*.72)!important}
+.feature-card:after,.feature-card:nth-child(3n+2):after{background:linear-gradient(270deg,#1d130c 5%,#1d130cf0 30%,#1d130cb0 50%,#1d130c55 66%,#1d130c14 82%,transparent 95%)}
+html[dir=ltr] .feature-card:after{background:linear-gradient(90deg,#1d130c 5%,#1d130cf0 30%,#1d130cb0 50%,#1d130c55 66%,#1d130c14 82%,transparent 95%)!important}
+.offer-spark{font-size:22px}
+@media(min-width:601px){.feature-copy>span{font-size:15px}.feature-copy>span strong{font-size:19px}}
+
+/* Hero photo melts into the section color instead of a hard cut */
+.hero-photo:after{background:linear-gradient(90deg,transparent 45%,#1b110bd9 78%,#1b110b 100%)}
+@media(max-width:700px){.hero-photo:after{background:linear-gradient(180deg,#1b110b 0%,transparent 45%)}}
+
+/* Category chips: no visible scrollbar, fade hint at the overflow edge */
+.category-filter{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,transparent,#000 30px);mask-image:linear-gradient(to right,transparent,#000 30px)}
+.category-filter::-webkit-scrollbar{display:none}
+html[dir=ltr] .category-filter{-webkit-mask-image:linear-gradient(to left,transparent,#000 30px);mask-image:linear-gradient(to left,transparent,#000 30px)}
+
+/* Dialogs: themed thin scrollbar, sticky header (X stays put while scrolling), smaller desktop photo */
+dialog{scrollbar-width:thin;scrollbar-color:#8a6a3e #1f140d}
+dialog::-webkit-scrollbar{width:8px}
+dialog::-webkit-scrollbar-track{background:transparent}
+dialog::-webkit-scrollbar-thumb{background:#8a6a3e;border-radius:8px}
+.modal-head{position:sticky;top:-24px;margin:-24px -24px 18px;padding:24px 24px 15px;background:#1f140d;z-index:5}
+@media(max-width:700px){.modal-head{top:-18px;margin:-18px -18px 14px;padding:18px 18px 12px}}
+@media(min-width:701px){
+  dialog.detail{width:min(860px,calc(100% - 24px))}
+  dialog.detail .detail-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+  dialog.detail .detail-media{position:sticky;top:0}
+  dialog.detail .detail-photo{max-height:360px;object-fit:cover}
+  dialog.detail .detail-info>p:first-child{margin-top:0}
+}
+
+/* Floating cart bar: visible edge so it stops blending with same-color buttons */
+.floating{border:1.5px solid #f3cf7a}
+
+/* Hours + footer: bigger hours text, tighter spacing */
+.hours h3{font-size:17px}
+.hours table{font-size:14px}
+.hours small{font-size:12px}
+.contacts{margin-top:50px}
+footer{margin-top:40px;padding:26px 28px 70px}
+.credit{margin-top:18px;padding-top:18px;gap:10px}
+
+/* Type/icon balance on desktop (mobile sizes untouched) */
+@media(min-width:701px){
+  .card-body small{font-size:10px}
+  .detail-link{font-size:11px}
+  .card-bottom strong{font-size:16px}
+  .contact-mark{height:42px}
+  .stamp{width:88px;height:88px;font-size:11px}
+}
+/* v28: side arrows are desktop-only; phones swipe (dots still show position) */
+@media(max-width:700px){.offer-arrow{display:none}}

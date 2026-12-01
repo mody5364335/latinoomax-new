@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 // Calm background music: the house track, then the CC BY track, looping.
 // Browsers block autoplay, so it starts on the first tap and the choice is
 // remembered for the next visit.
-const TRACKS = ["./music/la-vie-elegante.mp3", "./music/duet-musette.mp3"];
+const TRACKS = ["./music/la-vie-elegante.m4a", "./music/duet-musette.m4a"];
 const KEY = "latino-music-v1";
 const VOL = 0.3;
 

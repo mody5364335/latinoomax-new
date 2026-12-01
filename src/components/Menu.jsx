@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo, useDeferredValue } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { brandLogo } from "../assets/brandLogo.js";
 import { bullMark } from "../assets/bullMark.js";
 import { qodraLockup } from "../assets/qodraLockup.js";
@@ -20,6 +20,8 @@ export function Menu({ data }) {
   const [lang, setLangState] = useState(getLang);
   const t = makeT(lang), isEn = lang === "en";
   const money = (n) => fmtMoney(lang, n);
+  // v28: 11/11 offer items carry price 0 on purpose; show the offer tag instead of "0 ج".
+  const priceOrOffer = (i) => (i.price > 0 ? money(i.price) : t("offerTag"));
   const setLang = (l) => { setLangState(l); saveLang(l); };
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -98,7 +100,13 @@ export function Menu({ data }) {
       .filter(Boolean),
     total = lines.reduce((a, l) => a + l.unit * l.qty, 0),
     qty = lines.reduce((a, l) => a + l.qty, 0);
-  const deferredQuery = useDeferredValue(query);
+  // v28: debounce the search so each keystroke does not re-render the grid
+  // (every re-render remounts photos and sends image requests again).
+  const [deferredQuery, setDeferredQuery] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setDeferredQuery(query), 250);
+    return () => clearTimeout(id);
+  }, [query]);
   const cats = [
       ...new Set(items.filter((i) => i.available && sectionOf(i) === section).map((i) => catKey(i))),
     ].sort((a, b) => (section === "main" ? categoryRank(a) - categoryRank(b) : 0)),
@@ -141,9 +149,22 @@ export function Menu({ data }) {
     if (!track || !featured.length) return;
     const next = (index + featured.length) % featured.length;
     const card = track.children[next];
+    if (!card) return;
     const a = card.getBoundingClientRect(), b = track.getBoundingClientRect();
-    track.scrollBy({left: a.left - b.left - (b.width - a.width) / 2, behavior: smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "instant"});
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // v28: scroll-snap-stop:always halts a multi-card smooth jump at the first card,
+    // so snapping is lifted while the jump runs, then restored.
+    track.style.scrollSnapType = "none";
+    track.scrollTo({ left: track.scrollLeft + (a.left - b.left) - (b.width - a.width) / 2, behavior: smooth && !reduce ? "smooth" : "instant" });
     offerIndexRef.current = next; setOfferIndex(next);
+    const restore = () => { track.style.scrollSnapType = ""; clearTimeout(goOffer.snapTimer); };
+    clearTimeout(goOffer.snapTimer);
+    if (smooth && !reduce) {
+      track.addEventListener("scrollend", restore, { once: true });
+      goOffer.snapTimer = setTimeout(restore, 1600); // fallback where scrollend never fires
+    } else {
+      goOffer.snapTimer = setTimeout(restore, 60);
+    }
   }
   function syncOffer() {
     const track = featureTrack.current;
@@ -335,7 +356,7 @@ export function Menu({ data }) {
                     </small>
                     <b>{isEn ? iName(i) : (i.featuredTitle || i.name)}</b>
                     <span>
-                      <strong>{money(i.price)}</strong> <i>{t("seeDetails")}</i>
+                      <strong>{priceOrOffer(i)}</strong> <i>{t("seeDetails")}</i>
                     </span>
                   </span>
                 </button>
@@ -435,7 +456,7 @@ export function Menu({ data }) {
                       {i.variant && <p className="muted">{i.variant}</p>}
                       {i.group && <p className="muted">{sizesOf(i).map((x) => locSize(lang, x.size)).join(" · ")}</p>}
                       <div className="card-bottom">
-                        <strong>{i.group ? <><small className="from">{t("from")}</small>{money(Math.min(...sizesOf(i).map((x) => x.price)))}</> : money(i.price)}</strong>
+                        <strong>{i.group ? <><small className="from">{t("from")}</small>{money(Math.min(...sizesOf(i).map((x) => x.price)))}</> : priceOrOffer(i)}</strong>
                         <button
                           className="add"
                           aria-label={t("addX", { x: i.group ? locGroup(lang, i.group) : iName(i) })}
@@ -637,7 +658,7 @@ export function Menu({ data }) {
                 <b>{money(selected.price)}</b>
               </label>
             </>
-          ) : <strong>{money(selected.price)}</strong>}
+          ) : <strong>{priceOrOffer(selected)}</strong>}
           {isHalf(selected) && (
             <>
               <h3 id="half-box">{t("halfTitle")}</h3>
@@ -708,14 +729,15 @@ export function Menu({ data }) {
           })()}
           <button className="accent full" onClick={add}>
             <span>{t("addToCart")}</span>
-            <bdi>{money(
-              selected.price +
+            <bdi>{(() => {
+              const p = selected.price +
                 extra.reduce(
                   (sum, id) =>
                     sum + (items.find((i) => i.id === id)?.price || 0),
                   0,
-                ),
-            )}</bdi>
+                );
+              return p > 0 ? money(p) : t("offerTag");
+            })()}</bdi>
           </button>
           </div>
           </div>

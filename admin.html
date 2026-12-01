@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"/><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-MWe12RmjNhcGNlPfLJh6FKHR3UoC7pB9ayNsdaCCi/0=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#123f35"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="strict-origin-when-cross-origin"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700;800;900&display=swap"/><title>محرر لاتينو</title>  <script type="module">
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"/><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-MWe12RmjNhcGNlPfLJh6FKHR3UoC7pB9ayNsdaCCi/0=' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#123f35"/><meta name="robots" content="noindex,nofollow"/><meta name="referrer" content="strict-origin-when-cross-origin"/><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8b04a'/%3E%3Ctext x='32' y='45' font-family='Arial' font-size='36' font-weight='900' text-anchor='middle' fill='%23170f0a'%3EL%3C/text%3E%3C/svg%3E"/><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700;800;900&display=swap"/><title>محرر لاتينو</title>  <script type="module">
 var gf=Object.create,Cs=Object.defineProperty,wf=Object.getOwnPropertyDescriptor,Sf=Object.getOwnPropertyNames,_f=Object.getPrototypeOf,Ns=Object.prototype.hasOwnProperty,Pt=(p,x)=>()=>(x||(p((x={exports:{}}).exports,x,x.exports),p=null),x.exports),kf=(p,x,k,c)=>{if(x&&typeof x=="object"||typeof x=="function")for(var O=Sf(x),B=0,A=O.length,Q;B<A;B++)Q=O[B],!Ns.call(p,Q)&&Q!==k&&Cs(p,Q,{get:(F=>x[F]).bind(null,Q),enumerable:!(c=wf(x,Q))||c.enumerable});return p},xf=(p,x,k)=>(k=p!=null?gf(_f(p)):{},
 kf(x||!p||!p.__esModule||!Ns.call(p,"default")?Cs(k,"default",{value:p,enumerable:!0}):k,p));(function(){const p=document.createElement("link").relList;if(p&&p.supports&&p.supports("modulepreload"))return;for(const c of document.querySelectorAll('link[rel="modulepreload"]'))k(c);new MutationObserver(c=>{for(const O of c)if(O.type==="childList")for(const B of O.addedNodes)B.tagName==="LINK"&&B.rel==="modulepreload"&&k(B)}).observe(document,{childList:!0,subtree:!0});function x(c){const O={};return c.
 integrity&&(O.integrity=c.integrity),c.referrerPolicy&&(O.referrerPolicy=c.referrerPolicy),c.crossOrigin==="use-credentials"?O.credentials="include":c.crossOrigin==="anonymous"?O.credentials="omit":O.credentials="same-origin",O}function k(c){if(c.ep)return;c.ep=!0;const O=x(c);fetch(c.href,O)}})();var Ef=Pt((p=>{var x=Symbol.for("react.element"),k=Symbol.for("react.portal"),c=Symbol.for("react.fragment"),O=Symbol.for("react.strict_mode"),B=Symbol.for("react.profiler"),A=Symbol.for("react.provide\
@@ -569,6 +569,70 @@ picture{display:contents}
   .card-photo .placeholder{aspect-ratio:3/4}
   .detail-photo,dialog.detail .detail-photo{aspect-ratio:auto;height:auto;max-height:42dvh;object-fit:contain;object-position:50% 50%}
 }
+
+/* ===== v28 (Yousef's Dec 1 review) ===== */
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Featured: the header arrows become small side arrows; track scrollbar hidden; hover shadow gets room */
+.offer-controls{position:static}
+.offer-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:34px;height:34px;background:#231710f2;box-shadow:0 4px 14px #000a}
+.offer-arrow.offer-prev{inset-inline-start:10px}
+.offer-arrow.offer-next{inset-inline-end:10px}
+.feature-track{scrollbar-width:none;margin:-12px -4px 0;padding:12px 4px 30px}
+.feature-track::-webkit-scrollbar{display:none}
+/* the photo reaches further under a deeper fade, so no hard cut line */
+.feature-card>img,.feature-card>.placeholder{width:calc(var(--panel)*.72)!important}
+.feature-card:after,.feature-card:nth-child(3n+2):after{background:linear-gradient(270deg,#1d130c 5%,#1d130cf0 30%,#1d130cb0 50%,#1d130c55 66%,#1d130c14 82%,transparent 95%)}
+html[dir=ltr] .feature-card:after{background:linear-gradient(90deg,#1d130c 5%,#1d130cf0 30%,#1d130cb0 50%,#1d130c55 66%,#1d130c14 82%,transparent 95%)!important}
+.offer-spark{font-size:22px}
+@media(min-width:601px){.feature-copy>span{font-size:15px}.feature-copy>span strong{font-size:19px}}
+
+/* Hero photo melts into the section color instead of a hard cut */
+.hero-photo:after{background:linear-gradient(90deg,transparent 45%,#1b110bd9 78%,#1b110b 100%)}
+@media(max-width:700px){.hero-photo:after{background:linear-gradient(180deg,#1b110b 0%,transparent 45%)}}
+
+/* Category chips: no visible scrollbar, fade hint at the overflow edge */
+.category-filter{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,transparent,#000 30px);mask-image:linear-gradient(to right,transparent,#000 30px)}
+.category-filter::-webkit-scrollbar{display:none}
+html[dir=ltr] .category-filter{-webkit-mask-image:linear-gradient(to left,transparent,#000 30px);mask-image:linear-gradient(to left,transparent,#000 30px)}
+
+/* Dialogs: themed thin scrollbar, sticky header (X stays put while scrolling), smaller desktop photo */
+dialog{scrollbar-width:thin;scrollbar-color:#8a6a3e #1f140d}
+dialog::-webkit-scrollbar{width:8px}
+dialog::-webkit-scrollbar-track{background:transparent}
+dialog::-webkit-scrollbar-thumb{background:#8a6a3e;border-radius:8px}
+.modal-head{position:sticky;top:-24px;margin:-24px -24px 18px;padding:24px 24px 15px;background:#1f140d;z-index:5}
+@media(max-width:700px){.modal-head{top:-18px;margin:-18px -18px 14px;padding:18px 18px 12px}}
+@media(min-width:701px){
+  dialog.detail{width:min(860px,calc(100% - 24px))}
+  dialog.detail .detail-grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+  dialog.detail .detail-media{position:sticky;top:0}
+  dialog.detail .detail-photo{max-height:360px;object-fit:cover}
+  dialog.detail .detail-info>p:first-child{margin-top:0}
+}
+
+/* Floating cart bar: visible edge so it stops blending with same-color buttons */
+.floating{border:1.5px solid #f3cf7a}
+
+/* Hours + footer: bigger hours text, tighter spacing */
+.hours h3{font-size:17px}
+.hours table{font-size:14px}
+.hours small{font-size:12px}
+.contacts{margin-top:50px}
+footer{margin-top:40px;padding:26px 28px 70px}
+.credit{margin-top:18px;padding-top:18px;gap:10px}
+
+/* Type/icon balance on desktop (mobile sizes untouched) */
+@media(min-width:701px){
+  .card-body small{font-size:10px}
+  .detail-link{font-size:11px}
+  .card-bottom strong{font-size:16px}
+  .contact-mark{height:42px}
+  .stamp{width:88px;height:88px;font-size:11px}
+}
+/* v28: side arrows are desktop-only; phones swipe (dots still show position) */
+@media(max-width:700px){.offer-arrow{display:none}}
 
 </style>
 </head><body><div id="root"></div></body></html>
