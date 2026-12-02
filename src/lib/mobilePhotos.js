@@ -1,5 +1,5 @@
 // v33: photo URL cache-buster. Bump on every build that changes photos so Pages' 10-minute cache never serves a stale file.
-export const PHOTO_VERSION = "v34";
+export const PHOTO_VERSION = "v34.1";
 
 // v25: mobile photo variants (empty backdrop between the logo and the dish trimmed). path -> [width, height]
 export const mobilePhotos = {

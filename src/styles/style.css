@@ -211,7 +211,7 @@ picture{display:contents}
   .card-photo{aspect-ratio:auto}
   .card-photo img{display:block;width:100%;height:auto;object-fit:contain;object-position:50% 50%}
   .card-photo .placeholder{aspect-ratio:3/4}
-  .detail-photo,dialog.detail .detail-photo{aspect-ratio:auto;height:auto;max-height:42dvh;object-fit:contain;object-position:50% 50%}
+  .detail-photo,dialog.detail .detail-photo{aspect-ratio:auto;height:auto;max-height:50dvh;object-fit:cover;object-position:50% 50%}
 }
 
 /* ===== v28 (Yousef's Dec 1 review) ===== */

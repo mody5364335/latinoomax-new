@@ -60,8 +60,14 @@ export function Photo({ item, mobile, detail, ...props }) {
           // Mobile copy failed for any reason: fall back to the original photo instead of a blank card.
           t.dataset.fellBack = "1";
           t.src = versioned(desktopSrc);
-        } else {
-          t.style.visibility = "hidden";
+        } else if (!t.dataset.retried) {
+          // iOS can fail an image decode under memory pressure and fire error. Retry once after
+          // a short pause instead of hiding the photo, and never hide the element: an empty
+          // frame is worse than a delayed one.
+          t.dataset.retried = "1";
+          setTimeout(() => {
+            t.src = t.src + (t.src.includes("?") ? "&" : "?") + "r=1";
+          }, 2000);
         }
       }}
       {...props}
