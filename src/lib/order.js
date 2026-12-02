@@ -11,7 +11,7 @@ export function orderText(s, customer, lines, total) {
     "نوع الطلب: " +
       (customer.type === "dineIn" ? s.dineInLabel : s.deliveryLabel),
     s.nameLabel + ": " + customer.name,
-    s.addressLabel + ": " + customer.address,
+    ...(customer.table ? ["ترابيزة: " + customer.table] : [s.addressLabel + ": " + customer.address]),
     s.phoneLabel + ": " + customer.phone,
     "",
     ...lines.flatMap((l, n) => [
@@ -28,7 +28,7 @@ export function orderText(s, customer, lines, total) {
     `إجمالي الأصناف: ${money(total)}`,
     s.notesEnabled ? `${s.notesLabel}: ${customer.notes || "لا توجد"}` : "",
     "",
-    s.deliveryDisclaimer || defaults.deliveryDisclaimer,
+    customer.table ? "" : s.deliveryDisclaimer || defaults.deliveryDisclaimer,
   ]
     .filter((x) => x !== null)
     .join("\n");

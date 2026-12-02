@@ -16,6 +16,19 @@ import { Modal } from "./Modal.jsx";
 import { Icon } from "./Icon.jsx";
 import { MusicPlayer } from "./MusicPlayer.jsx";
 
+function readTable() {
+  try {
+    const m = /^\d{1,3}$/.exec((new URLSearchParams(window.location.search).get("table") || "").trim());
+    if (m && +m[0] >= 1) {
+      sessionStorage.setItem("latino-table", String(+m[0]));
+      return String(+m[0]);
+    }
+    return sessionStorage.getItem("latino-table") || "";
+  } catch {
+    return "";
+  }
+}
+
 export function Menu({ data }) {
   const [lang, setLangState] = useState(getLang);
   const t = makeT(lang), isEn = lang === "en";
@@ -28,7 +41,13 @@ export function Menu({ data }) {
     document.documentElement.dir = isEn ? "ltr" : "rtl";
     document.title = t("title");
   }, [lang]);
-  const base = { ...defaults, ...data.settings };
+  // QR table link (?table=N): dine-in only, table number goes into the WhatsApp order. Normal visitors unaffected.
+  const [table] = useState(readTable);
+  const base = {
+    ...defaults,
+    ...data.settings,
+    ...(table ? { dineInEnabled: true, deliveryEnabled: false, addressRequired: false } : {}),
+  };
   // English only replaces a setting still at its default; custom settings are shown as written.
   const s = isEn ? Object.fromEntries(Object.entries(base).map(([k, v]) => [k, enSettings[k] && v === defaults[k] ? enSettings[k] : v])) : base,
     items = data.items;
@@ -258,7 +277,7 @@ export function Menu({ data }) {
       return;
     }
     // الرسالة تتكتب بالعربي دايماً (قرار محمد): نستخدم إعدادات المنيو الأصلية مش ترجمات الواجهة
-    const text = orderText(base, customer, lines, total);
+    const text = orderText(base, { ...customer, table }, lines, total);
     // Clear on a valid order tap, independently of the WhatsApp popup result.
     if (s.clearCart) {
       setCart([]);
@@ -843,11 +862,14 @@ export function Menu({ data }) {
                     {!s.dineInEnabled && t("unavailableNow")}
                   </label>
                 </div>
+                {table && (
+                  <p className="notice"><b>{isEn ? "Table " + table : "ترابيزة " + table}</b></p>
+                )}
                 {[
                   ["name", s.nameLabel, s.nameRequired, "text"],
                   ["address", s.addressLabel, s.addressRequired, "text"],
                   ["phone", s.phoneLabel, s.phoneRequired, "tel"],
-                ].map(([key, label, required, type]) => (
+                ].filter(([key]) => !(table && key === "address")).map(([key, label, required, type]) => (
                   <label className="field" key={key}>
                     {label} {required && "*"}
                     <input
