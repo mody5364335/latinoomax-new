@@ -642,7 +642,7 @@ export function Menu({ data }) {
         <Modal className={`detail${selected.group || /بيتزا كبير/.test(selected.category) ? " sizes" : ""}`} title={selected.group ? locGroup(lang, selected.group) : iName(selected)} closeLabel={t("close")} onClose={() => setSelected(null)}>
           <div className="detail-grid">
           <div className="detail-media">
-          <Photo item={selected} className="detail-photo" mobile detail />
+          <Photo item={selected} className="detail-photo" mobile />
           </div>
           <div className="detail-info">
           <p>
