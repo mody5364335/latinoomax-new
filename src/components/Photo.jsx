@@ -1,10 +1,30 @@
 import React from "react";
 import { url } from "../lib/format.js";
-import { mobilePhotos } from "../lib/mobilePhotos.js";
+import { mobilePhotos, detailMobilePhotos, PHOTO_VERSION } from "../lib/mobilePhotos.js";
 
 // mobile = true: on phones (max-width 700px) card and dialog photos use the tighter-framed copy in photos/web/m/.
 // Desktop keeps the original photo. Images not listed in mobilePhotos (e.g. new admin uploads) are used as they are.
-export function Photo({ item, mobile, ...props }) {
+//
+// v33: iOS Safari often never loads loading="lazy" images that sit inside <picture>/<source media>,
+// which left every mobile card photo blank on iPhones. The mobile copy is now picked directly as the
+// <img> src (no <picture> wrapper), which lazy-loads correctly in Safari.
+// Photo URLs also carry a ?v= version so a cached response (or a cached mid-deploy error) never
+// survives a photo update, and a failed mobile copy falls back to the original photo instead of hiding.
+
+const isMobileWidth = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(max-width:700px)").matches;
+
+const versioned = (u) =>
+  u.includes("photos/web/")
+    ? u + (u.includes("?") ? "&" : "?") + "v=" + PHOTO_VERSION
+    : u;
+
+// detail = item sheet (popup). The sheet uses the trimmed mobile copy only for photos that
+// already had one before v32 (detailMobilePhotos); photos trimmed in v32 show the full original
+// photo in the sheet again, like the old design, while cards keep the trimmed copy everywhere.
+export function Photo({ item, mobile, detail, ...props }) {
   if (!(item?.image && url(item.image))) {
     return (
       <div className="placeholder">
@@ -12,26 +32,32 @@ export function Photo({ item, mobile, ...props }) {
       </div>
     );
   }
-  const size = mobile && mobilePhotos[item.image];
-  const img = (
+  const map = detail ? detailMobilePhotos : mobilePhotos;
+  const inMap = detail ? map.has(item.image) : Boolean(map[item.image]);
+  const size = mobile && inMap && mobilePhotos[item.image];
+  const useMobileCopy = Boolean(size) && isMobileWidth();
+  const desktopSrc = url(item.image);
+  const src = useMobileCopy
+    ? url(item.image.replace("photos/web/", "photos/web/m/"))
+    : desktopSrc;
+  return (
     <img
-      src={url(item.image)}
+      src={versioned(src)}
       alt={item.name}
       loading="lazy"
       decoding="async"
       {...(size ? { width: size[0], height: size[1] } : {})}
       onError={(e) => {
-        e.currentTarget.style.visibility = "hidden";
+        const t = e.currentTarget;
+        if (useMobileCopy && !t.dataset.fellBack) {
+          // Mobile copy failed for any reason: fall back to the original photo instead of a blank card.
+          t.dataset.fellBack = "1";
+          t.src = versioned(desktopSrc);
+        } else {
+          t.style.visibility = "hidden";
+        }
       }}
       {...props}
     />
-  );
-  if (!size) return img;
-  const m = item.image.replace("photos/web/", "photos/web/m/");
-  return (
-    <picture>
-      <source media="(max-width:700px)" srcSet={url(m)} />
-      {img}
-    </picture>
   );
 }
