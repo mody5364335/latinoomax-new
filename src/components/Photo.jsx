@@ -24,6 +24,12 @@ const versioned = (u) =>
 // detail = item sheet (popup). The sheet uses the trimmed mobile copy only for photos that
 // already had one before v32 (detailMobilePhotos); photos trimmed in v32 show the full original
 // photo in the sheet again, like the old design, while cards keep the trimmed copy everywhere.
+//
+// v34: even without <picture>, photos still went blank on a real iPhone while the same URLs
+// opened fine directly. iOS Safari can leave lazy/async-decoded images inside
+// content-visibility:auto cards blank, so at mobile width photos now load eagerly with
+// default decoding: no lazy observer and no async decode in the paint path. The
+// content-visibility rule on .card was removed with this change.
 export function Photo({ item, mobile, detail, ...props }) {
   if (!(item?.image && url(item.image))) {
     return (
@@ -36,6 +42,7 @@ export function Photo({ item, mobile, detail, ...props }) {
   const inMap = detail ? map.has(item.image) : Boolean(map[item.image]);
   const size = mobile && inMap && mobilePhotos[item.image];
   const useMobileCopy = Boolean(size) && isMobileWidth();
+  const eager = Boolean(mobile) && isMobileWidth();
   const desktopSrc = url(item.image);
   const src = useMobileCopy
     ? url(item.image.replace("photos/web/", "photos/web/m/"))
@@ -44,8 +51,8 @@ export function Photo({ item, mobile, detail, ...props }) {
     <img
       src={versioned(src)}
       alt={item.name}
-      loading="lazy"
-      decoding="async"
+      loading={eager ? "eager" : "lazy"}
+      {...(eager ? {} : { decoding: "async" })}
       {...(size ? { width: size[0], height: size[1] } : {})}
       onError={(e) => {
         const t = e.currentTarget;

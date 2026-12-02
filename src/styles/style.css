@@ -30,7 +30,7 @@
 .feature-track{width:100%;margin:0 auto!important;padding-left:0;padding-right:0;gap:0}
 .feature-card{flex:0 0 100%!important;scroll-snap-align:center;scroll-snap-stop:always}
 .card{cursor:pointer}
-.card{content-visibility:auto;contain-intrinsic-size:auto 330px}.card-photo img{background:#2d1e14}
+.card-photo img{background:#2d1e14}
 .feature-card{--panel:min(100%,520px)}
 .feature-card>img,.feature-card>.placeholder{inset:0 auto 0 0!important;width:calc(var(--panel)*.65)!important}
 .feature-card:after,.feature-card:nth-child(3n+2):after{inset:0 auto 0 0;width:var(--panel)}
