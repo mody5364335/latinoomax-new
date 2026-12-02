@@ -347,9 +347,6 @@ export function Menu({ data }) {
                   onClick={() => details(i)}
                 >
                   <Photo item={i} />
-                  <span className="offer-spark" aria-hidden="true">
-                    ✦
-                  </span>
                   <span className="feature-copy">
                     <small>
                       {isEn ? (i.offer ? t("offerBadge") : t("fromMenu")) : (i.featuredBadge || (i.offer ? t("offerBadge") : t("fromMenu")))}
