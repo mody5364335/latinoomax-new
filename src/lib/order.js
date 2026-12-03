@@ -1,6 +1,23 @@
 import { money } from "./format.js";
 import { defaults } from "./defaults.js";
 
+const RLM = "\u200F";
+
+// اسم الصنف في الرسالة = نفس الاسم اللي العميل شايفه في المنيو.
+// المنيو بيعرض اسم المجموعة (group) + الحجم للبيتزا، بينما الحقل name في items.json اسم قديم بترتيب مقلوب
+// ("استيك مشوى البيتزا وسط"). الرسالة كانت بتاخد name الخام فتطلع بترتيب مختلف عن المنيو.
+export function orderItemName(item) {
+  if (!item.group) return item.name;
+  const size = item.size || "";
+  return size && !item.group.trim().endsWith(size) ? `${item.group} ${size}` : item.group;
+}
+
+// سطر الصنف بيبدأ بعلامة RTL، وأي كلمة لاتينية جواه (burger, ranch...) بتتقفل بعلامة RTL
+// عشان الأقواس ورقم الترتيب وكلمة (حار) متتنقلش من مكانها لو الاسم فيه لاتيني.
+export function bidiSafeLine(text) {
+  return RLM + text.replace(/[A-Za-z][A-Za-z0-9 .'&-]*[A-Za-z0-9]|[A-Za-z]/g, (m) => m + RLM);
+}
+
 // رسالة الطلب على واتساب تكتب بالعربي في الحالتين، حتى لو الواجهة إنجليزي (قرار محمد 26 نوفمبر 2026).
 // اختيار الشطة يظهر على سطر الصنف: (حار) أو (عادي) للأصناف اللي عليها الاختيار.
 export function orderText(s, customer, lines, total) {
@@ -13,7 +30,9 @@ export function orderText(s, customer, lines, total) {
     s.phoneLabel + ": " + customer.phone,
     "",
     ...lines.flatMap((l, n) => [
-      `${n + 1}. ${l.item.name}${l.item.variant ? " (" + l.item.variant + ")" : ""}${spice(l)}`,
+      bidiSafeLine(
+        `${n + 1}. ${orderItemName(l.item)}${l.item.variant ? " (" + l.item.variant + ")" : ""}${spice(l)}`,
+      ),
       ...(l.half ? [`  نص أول: ${l.half.a} | نص تاني: ${l.half.b}`] : []),
       `الكمية: ${l.qty} × سعر الصنف: ${money(l.item.price)}`,
       ...l.addons.map((a) => `  + ${a.name}: ${l.qty} × ${money(a.price)} = ${money(a.price * l.qty)}`),
