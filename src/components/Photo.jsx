@@ -1,6 +1,7 @@
 import React from "react";
 import { url } from "../lib/format.js";
 import { mobilePhotos } from "../lib/mobilePhotos.js";
+import { PHOTO_VERSION } from "../lib/version.js";
 
 // mobile = true: on phones (max-width 700px) card and dialog photos use the tighter-framed copy in photos/web/m/.
 // The copy is picked in JS (matchMedia) instead of <picture><source>, because iOS Safari loaded the desktop
@@ -12,7 +13,7 @@ const phone = () =>
 
 // cache-buster so iOS picks up the new file after a deploy
 const bust = (src) =>
-  src.includes("photos/web/") ? src + (src.includes("?") ? "&" : "?") + "v=v41" : src;
+  src.includes("photos/web/") ? src + (src.includes("?") ? "&" : "?") + "v=" + PHOTO_VERSION : src;
 
 export function Photo({ item, mobile, eager, lowPriority, ...props }) {
   if (!(item?.image && url(item.image))) {

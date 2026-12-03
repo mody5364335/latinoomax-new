@@ -1,5 +1,3 @@
-
-
 export const defaults = {
   brand: "LATINOO MAX",
   orderPhone: "201040580225",

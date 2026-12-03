@@ -3,9 +3,17 @@ import { catKey } from "./sections.js";
 
 export const LANG = "latino-lang-v1";
 export const getLang = () => {
-  try { return localStorage.getItem(LANG) === "en" ? "en" : "ar"; } catch { return "ar"; }
+  try {
+    return localStorage.getItem(LANG) === "en" ? "en" : "ar";
+  } catch {
+    return "ar";
+  }
 };
-export const saveLang = (l) => { try { localStorage.setItem(LANG, l); } catch {} };
+export const saveLang = (l) => {
+  try {
+    localStorage.setItem(LANG, l);
+  } catch {}
+};
 
 // UI strings. Arabic is the live text; English is a draft awaiting approval.
 const UI = {
@@ -16,7 +24,10 @@ const UI = {
   musicPlay: ["تشغيل الموسيقى", "Play music"],
   musicPause: ["إيقاف الموسيقى", "Pause music"],
   musicBy: ["موسيقى الخلفية:", "Background music:"],
-  previewNotice: ["معاينة المسودة المحلية، التغييرات لم تنشر للعملاء.", "Local draft preview. Changes are not published to customers."],
+  previewNotice: [
+    "معاينة المسودة المحلية، التغييرات لم تنشر للعملاء.",
+    "Local draft preview. Changes are not published to customers.",
+  ],
   featuredAria: ["اختيارات مميزة", "Featured picks"],
   eyebrowPicks: ["اختيارات لاتينو", "LATINO PICKS"],
   pickOffer: ["اختار عرضك المفضل", "Pick your favorite offer"],
@@ -53,7 +64,10 @@ const UI = {
   large: ["كبير", "Large"],
   unavailable: ["مش متاح", "Not available"],
   completeTitle: ["كمل طلبك", "Complete your order"],
-  addonsNote: ["إضافات اختيارية بأسعارها. راجع حساسيات الطعام مع المطعم.", "Optional add-ons with prices. Check food allergies with the restaurant."],
+  addonsNote: [
+    "إضافات اختيارية بأسعارها. راجع حساسيات الطعام مع المطعم.",
+    "Optional add-ons with prices. Check food allergies with the restaurant.",
+  ],
   sauces: ["إضافة الصوصات", "Add sauces"],
   spiceTitle: ["الشطة", "Spice"],
   spiceNormal: ["عادي", "Normal"],
@@ -76,8 +90,14 @@ const UI = {
   itemsTotal: ["إجمالي الأصناف", "Items total"],
   orderDetails: ["تفاصيل الطلب", "Order details"],
   unavailableNow: [" (غير متاح حالياً)", " (not available right now)"],
-  waNote: ["هنفتح واتساب برسالة جاهزة. لازم تضغط إرسال هناك.", "We'll open WhatsApp with a ready message. You must tap send there."],
-  clearNote: ["السلة هتفضى بمجرد الضغط على متابعة، حتى لو واتساب ما فتحش. ده مش تأكيد استلام الطلب.", "The cart is emptied as soon as you tap continue, even if WhatsApp does not open. This is not an order confirmation."],
+  waNote: [
+    "هنفتح واتساب برسالة جاهزة. لازم تضغط إرسال هناك.",
+    "We'll open WhatsApp with a ready message. You must tap send there.",
+  ],
+  clearNote: [
+    "السلة هتفضى بمجرد الضغط على متابعة، حتى لو واتساب ما فتحش. ده مش تأكيد استلام الطلب.",
+    "The cart is emptied as soon as you tap continue, even if WhatsApp does not open. This is not an order confirmation.",
+  ],
   continueWa: ["متابعة على واتساب", "Continue on WhatsApp"],
   emptyCart: ["سلتك فاضية", "Your cart is empty"],
   emptyCartText: ["اختار حاجة حلوة من المنيو.", "Pick something tasty from the menu."],
@@ -88,15 +108,30 @@ const UI = {
   errPhone: ["اكتب رقم هاتف صحيح من 8 إلى 15 رقم", "Enter a valid phone number, 8 to 15 digits"],
   errRecv: ["استقبال الطلبات غير متاح. راجع المطعم.", "Orders are not being received. Please contact the restaurant."],
   errStore: ["تعذر حفظ السلة في المتصفح", "Could not save the cart in the browser"],
-  waReady: ["رسالتك جاهزة في واتساب. اضغط إرسال هناك لتأكيد الطلب.", "Your message is ready in WhatsApp. Tap send there to confirm the order."],
-  waBlocked: ["المتصفح منع فتح واتساب. السلة اتفضت؛ اسمح بالنوافذ المنبثقة قبل طلب جديد.", "The browser blocked WhatsApp. The cart was emptied; allow pop-ups before a new order."],
-  waFail: ["تعذر فتح واتساب. السلة اتفضت؛ راجع إعدادات المتصفح قبل طلب جديد.", "Could not open WhatsApp. The cart was emptied; check browser settings before a new order."],
+  waReady: [
+    "رسالتك جاهزة في واتساب. اضغط إرسال هناك لتأكيد الطلب.",
+    "Your message is ready in WhatsApp. Tap send there to confirm the order.",
+  ],
+  waBlocked: [
+    "المتصفح منع فتح واتساب. السلة اتفضت؛ اسمح بالنوافذ المنبثقة قبل طلب جديد.",
+    "The browser blocked WhatsApp. The cart was emptied; allow pop-ups before a new order.",
+  ],
+  waFail: [
+    "تعذر فتح واتساب. السلة اتفضت؛ راجع إعدادات المتصفح قبل طلب جديد.",
+    "Could not open WhatsApp. The cart was emptied; check browser settings before a new order.",
+  ],
   contactsEyebrow: ["LATINOO MAX · GET IN TOUCH", "LATINOO MAX · GET IN TOUCH"],
   callX: ["اتصل بـ {x} {n}", "Call {x} {n}"],
   waX: ["واتساب {x} {n}", "WhatsApp {x} {n}"],
   contactsEmpty: ["بيانات الفروع وأرقام التواصل هتتوفر قريباً.", "Branch details and phone numbers coming soon."],
-  footPrices: ["الأسعار بالجنيه المصري ولا تشمل رسوم التوصيل. بعض الصور خاصة بالقسم وليست بالصنف.", "Prices are in Egyptian pounds and do not include delivery fees. Some photos are for the section, not the exact item."],
-  footOrder: ["الطلب بيتبعت كرسالة واتساب. تأكيد الطلب ورسوم التوصيل بيكونوا مع المطعم.", "The order is sent as a WhatsApp message. Order confirmation and delivery fees are handled by the restaurant."],
+  footPrices: [
+    "الأسعار بالجنيه المصري ولا تشمل رسوم التوصيل. بعض الصور خاصة بالقسم وليست بالصنف.",
+    "Prices are in Egyptian pounds and do not include delivery fees. Some photos are for the section, not the exact item.",
+  ],
+  footOrder: [
+    "الطلب بيتبعت كرسالة واتساب. تأكيد الطلب ورسوم التوصيل بيكونوا مع المطعم.",
+    "The order is sent as a WhatsApp message. Order confirmation and delivery fees are handled by the restaurant.",
+  ],
   adminLink: ["محرر المنيو المحلي", "Local menu editor"],
   devBy: ["تطوير", "Developed by"],
   waAria: ["تواصل معنا على واتساب", "Contact us on WhatsApp"],
@@ -107,7 +142,10 @@ const UI = {
   hoursDays: ["كل الأيام", "Every day"],
   hoursFri: ["الجمعة", "Friday"],
   hoursNext: ["اليوم التالي", "next day"],
-  hoursNote: ["مواعيد العمل للتوضيح فقط. تأكد من المطعم قبل الطلب.", "Hours are for information only. Confirm with the restaurant before ordering."],
+  hoursNote: [
+    "مواعيد العمل للتوضيح فقط. تأكد من المطعم قبل الطلب.",
+    "Hours are for information only. Confirm with the restaurant before ordering.",
+  ],
   hoursFriFrom: ["الجمعة من {t}", "Fridays from {t}"],
   // order message (WhatsApp)
   oType: ["نوع الطلب", "Order type"],
@@ -158,7 +196,17 @@ export const fmtMoney = (lang, n) =>
 
 // English search: matches the draft English name, group, category and description (works in either language).
 export const matchesEn = (item, query) => {
-  const text = [locName("en", item), item.group ? locGroup("en", item.group) : "", locCat("en", catKey(item)), locDesc("en", item.description || "")].join(" ").toLowerCase();
-  const words = String(query || "").toLowerCase().split(/\s+/).filter(Boolean);
+  const text = [
+    locName("en", item),
+    item.group ? locGroup("en", item.group) : "",
+    locCat("en", catKey(item)),
+    locDesc("en", item.description || ""),
+  ]
+    .join(" ")
+    .toLowerCase();
+  const words = String(query || "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
   return words.length > 0 && words.every((w) => text.includes(w));
 };

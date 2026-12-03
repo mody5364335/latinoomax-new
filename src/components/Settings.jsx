@@ -48,15 +48,11 @@ export function Settings({ s, onClose, onSave }) {
                 !b.name?.trim() ||
                 !(b.phones || [b.phone]).length ||
                 (b.phones || [b.phone]).some(
-                  (phone) =>
-                    !/^\+?[\d\s()-]{8,22}$/.test(phone || "") ||
-                    !/^\d{10,15}$/.test(internationalPhone(phone)),
-                ),
+                  (phone) => !/^\+?[\d\s()-]{8,22}$/.test(phone || "") || !/^\d{10,15}$/.test(internationalPhone(phone))
+                )
             )
           ) {
-            setErr(
-              "راجع اسم الفرع وأرقام الهاتف، وافصل الأرقام بفاصلة إنجليزية.",
-            );
+            setErr("راجع اسم الفرع وأرقام الهاتف، وافصل الأرقام بفاصلة إنجليزية.");
             return;
           }
           onSave(v);
@@ -75,20 +71,13 @@ export function Settings({ s, onClose, onSave }) {
         ))}
         {checks.map(([key, label]) => (
           <label className="check" key={key}>
-            <input
-              type="checkbox"
-              checked={!!v[key]}
-              onChange={(e) => setV({ ...v, [key]: e.target.checked })}
-            />
+            <input type="checkbox" checked={!!v[key]} onChange={(e) => setV({ ...v, [key]: e.target.checked })} />
             {label}
           </label>
         ))}
         <fieldset className="branch-editor">
           <legend>الفروع وأرقام التواصل</legend>
-          <p className="muted">
-            أضف بيانات المطعم فقط. الأرقام المصرية تبدأ بـ 0، ولغيرها استخدم +
-            وكود الدولة.
-          </p>
+          <p className="muted">أضف بيانات المطعم فقط. الأرقام المصرية تبدأ بـ 0، ولغيرها استخدم + وكود الدولة.</p>
           {(Array.isArray(v.branches) ? v.branches : []).map((b, idx) => (
             <div className="branch-edit" key={idx}>
               {[
@@ -102,8 +91,7 @@ export function Settings({ s, onClose, onSave }) {
                     required={key !== "address"}
                     value={
                       key === "phone"
-                        ? (b.phoneText ??
-                          (b.phones || [b.phone]).filter(Boolean).join(", "))
+                        ? (b.phoneText ?? (b.phones || [b.phone]).filter(Boolean).join(", "))
                         : b[key] || ""
                     }
                     maxLength={key === "address" ? 400 : 150}
@@ -117,12 +105,10 @@ export function Settings({ s, onClose, onSave }) {
                                   ...x,
                                   phoneText: e.target.value,
                                   phone: e.target.value.split(",")[0].trim(),
-                                  phones: e.target.value
-                                    .split(",")
-                                    .map((n) => n.trim()),
+                                  phones: e.target.value.split(",").map((n) => n.trim()),
                                 }
                               : { ...x, [key]: e.target.value }
-                            : x,
+                            : x
                         ),
                       })
                     }
@@ -149,10 +135,7 @@ export function Settings({ s, onClose, onSave }) {
             onClick={() =>
               setV({
                 ...v,
-                branches: [
-                  ...(Array.isArray(v.branches) ? v.branches : []),
-                  { name: "", address: "", phone: "" },
-                ],
+                branches: [...(Array.isArray(v.branches) ? v.branches : []), { name: "", address: "", phone: "" }],
               })
             }
           >
@@ -160,9 +143,8 @@ export function Settings({ s, onClose, onSave }) {
           </button>
         </fieldset>
         <p className="notice">
-          اختيار الأصناف المعروضة أعلى الصفحة وترتيبها وعنوانها وصورتها من تعديل
-          الصنف. واتساب لا يؤكد الإرسال، تفريغ السلة يتم عند الضغط على متابعة
-          الطلب حتى لو لم يفتح واتساب.
+          اختيار الأصناف المعروضة أعلى الصفحة وترتيبها وعنوانها وصورتها من تعديل الصنف. واتساب لا يؤكد الإرسال، تفريغ
+          السلة يتم عند الضغط على متابعة الطلب حتى لو لم يفتح واتساب.
         </p>
         {err && <p className="error">{err}</p>}
         <button className="primary full">حفظ الإعدادات في المسودة</button>

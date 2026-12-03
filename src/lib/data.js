@@ -1,8 +1,7 @@
 import { sectionOf } from "./sections.js";
 
 export function valid(d) {
-  if (!d || !Array.isArray(d.items) || !d.items.length)
-    throw Error("الملف لا يحتوي على أصناف");
+  if (!d || !Array.isArray(d.items) || !d.items.length) throw Error("الملف لا يحتوي على أصناف");
   let ids = new Set();
   for (const i of d.items) {
     i.id = String(i.id || "");

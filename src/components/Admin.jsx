@@ -31,16 +31,16 @@ export function Admin({ published }) {
     .filter(
       (i) =>
         (!cat || cat === i.category) &&
-        norm(i.name + " " + i.category).toLowerCase().includes(q),
+        norm(i.name + " " + i.category)
+          .toLowerCase()
+          .includes(q)
     )
     .sort((a, b) => a.priority - b.priority);
   function update(d) {
     try {
       store(DRAFT, d);
       setData(d);
-      setMessage(
-        "اتحفظ كمسودة. دوس \"نشر على الموقع\" عشان ينزل للزباين.",
-      );
+      setMessage('اتحفظ كمسودة. دوس "نشر على الموقع" عشان ينزل للزباين.');
       return true;
     } catch {
       setErr("تعذر الحفظ، التخزين المحلي ممتلئ. صدّر نسخة من شغلك.");
@@ -73,15 +73,12 @@ export function Admin({ published }) {
     if (!window.XLSX) {
       await new Promise((res, rej) => {
         let sc = document.createElement("script");
-        sc.src =
-          "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+        sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
         // نفس نسخة 0.18.5 بالظبط: لو الملف اتغير على الـ CDN المتصفح يرفضه.
-        sc.integrity =
-          "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";
+        sc.integrity = "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";
         sc.crossOrigin = "anonymous";
         sc.onload = res;
-        sc.onerror = () =>
-          rej(Error("تعذر تحميل أدوات Excel. استخدم JSON أو حاول لاحقاً."));
+        sc.onerror = () => rej(Error("تعذر تحميل أدوات Excel. استخدم JSON أو حاول لاحقاً."));
         document.head.append(sc);
       });
     }
@@ -114,9 +111,9 @@ export function Admin({ published }) {
             "Featured Badge": i.featuredBadge || "",
             "Featured Priority": i.featuredPriority ?? i.priority,
             "Addon IDs": i.addonIds.join(","),
-          })),
+          }))
         ),
-        "Menu",
+        "Menu"
       );
       X.utils.book_append_sheet(
         wb,
@@ -124,9 +121,9 @@ export function Admin({ published }) {
           Object.entries(s).map(([Key, Value]) => ({
             Key,
             Value: Array.isArray(Value) ? JSON.stringify(Value) : Value,
-          })),
+          }))
         ),
-        "Settings",
+        "Settings"
       );
       X.writeFile(wb, "latinoo-menu.xlsx");
     } catch (e) {
@@ -148,9 +145,7 @@ export function Admin({ published }) {
           }),
           old = new Map(data.items.map((i) => [i.id, i]));
         const bool = (v, f) =>
-          v === "" || v === undefined
-            ? f
-            : !["false", "0", "no"].includes(String(v).toLowerCase());
+          v === "" || v === undefined ? f : !["false", "0", "no"].includes(String(v).toLowerCase());
         d = {
           ...data,
           items: rows.map((r, n) => {
@@ -196,20 +191,13 @@ export function Admin({ published }) {
                     : typeof defaults[r.Key] === "boolean"
                       ? bool(r.Value, defaults[r.Key])
                       : String(r.Value),
-                ]),
+                ])
             ),
           };
         }
         valid(d);
       }
-      if (
-        confirm(
-          "استبدال المسودة بـ " +
-            d.items.length +
-            " صنف؟ صدّر نسخة احتياطية أولاً.",
-        )
-      )
-        update(d);
+      if (confirm("استبدال المسودة بـ " + d.items.length + " صنف؟ صدّر نسخة احتياطية أولاً.")) update(d);
     } catch (e) {
       setErr(e.message);
     }
@@ -269,9 +257,8 @@ export function Admin({ published }) {
       <main className="admin">
         <h1>لوحة التحكم المحلية</h1>
         <p className="notice">
-          المحرر ده بيحفظ مسودة في المتصفح. القفل مش حماية سيرفر. دوس "نشر على الموقع"
-          عشان التعديلات تظهر للكل (محتاج GitHub token مرة واحدة في التاب ده، وبيتمسح
-          لما تقفل التاب). متخزنش بيانات عملاء هنا.
+          المحرر ده بيحفظ مسودة في المتصفح. القفل مش حماية سيرفر. دوس "نشر على الموقع" عشان التعديلات تظهر للكل (محتاج
+          GitHub token مرة واحدة في التاب ده، وبيتمسح لما تقفل التاب). متخزنش بيانات عملاء هنا.
         </p>
         {err && (
           <p className="error" role="alert">
@@ -295,13 +282,8 @@ export function Admin({ published }) {
                 autoComplete={exists ? "current-password" : "new-password"}
               />
             </label>
-            <p className="muted">
-              استخدم كلمة مرور محلية فريدة من 10 حروف على الأقل. مفيش حساب أو
-              كلمة مرور افتراضية.
-            </p>
-            <button className="primary full">
-              {exists ? "فتح المحرر" : "إنشاء القفل وفتح المحرر"}
-            </button>
+            <p className="muted">استخدم كلمة مرور محلية فريدة من 10 حروف على الأقل. مفيش حساب أو كلمة مرور افتراضية.</p>
+            <button className="primary full">{exists ? "فتح المحرر" : "إنشاء القفل وفتح المحرر"}</button>
           </form>
         ) : (
           <>
@@ -330,12 +312,7 @@ export function Admin({ published }) {
               >
                 + صنف جديد
               </button>
-              <button
-                className="primary"
-                onClick={() =>
-                  download("items.json", JSON.stringify(data, null, 2))
-                }
-              >
+              <button className="primary" onClick={() => download("items.json", JSON.stringify(data, null, 2))}>
                 تصدير items.json للنشر
               </button>
               <button
@@ -355,7 +332,13 @@ export function Admin({ published }) {
               >
                 نشر على الموقع
               </button>
-              <button className="secondary" onClick={() => { forgetToken(); setMessage("اتمسح التوكن من الجهاز ده."); }}>
+              <button
+                className="secondary"
+                onClick={() => {
+                  forgetToken();
+                  setMessage("اتمسح التوكن من الجهاز ده.");
+                }}
+              >
                 مسح التوكن
               </button>
               <button className="secondary" onClick={exportExcel}>
@@ -363,28 +346,18 @@ export function Admin({ published }) {
               </button>
               <label className="secondary file">
                 استيراد Excel / JSON
-                <input
-                  type="file"
-                  accept=".xlsx,.xls,.csv,.json"
-                  onChange={imp}
-                />
+                <input type="file" accept=".xlsx,.xls,.csv,.json" onChange={imp} />
               </label>
               <button className="secondary" onClick={() => setSettings(true)}>
                 إعدادات الواجهة والطلب والعروض
               </button>
-              <a
-                className="secondary"
-                href="./?preview=1"
-                target="_blank"
-                rel="noopener"
-              >
+              <a className="secondary" href="./?preview=1" target="_blank" rel="noopener">
                 معاينة المسودة ↗
               </a>
               <button
                 className="secondary"
                 onClick={() => {
-                  if (confirm("استرجاع النسخة المنشورة وإلغاء المسودة؟"))
-                    update(structuredClone(published));
+                  if (confirm("استرجاع النسخة المنشورة وإلغاء المسودة؟")) update(structuredClone(published));
                 }}
               >
                 استرجاع المنشور
@@ -392,7 +365,17 @@ export function Admin({ published }) {
             </div>
             <div className="filters">
               <label className="search-field">
-                <svg className="search-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <svg
+                  className="search-icon"
+                  viewBox="0 0 24 24"
+                  width="17"
+                  height="17"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-3.6-3.6" />
                 </svg>
@@ -403,21 +386,12 @@ export function Admin({ published }) {
                   onChange={(e) => setQuery(e.target.value)}
                 />
                 {query && (
-                  <button
-                    type="button"
-                    className="search-clear"
-                    aria-label="مسح البحث"
-                    onClick={() => setQuery("")}
-                  >
+                  <button type="button" className="search-clear" aria-label="مسح البحث" onClick={() => setQuery("")}>
                     ×
                   </button>
                 )}
               </label>
-              <select
-                aria-label="قسم الأدمن"
-                value={cat}
-                onChange={(e) => setCat(e.target.value)}
-              >
+              <select aria-label="قسم الأدمن" value={cat} onChange={(e) => setCat(e.target.value)}>
                 <option value="">كل الأقسام</option>
                 {[...new Set(data.items.map((i) => i.category))].map((c) => (
                   <option key={c}>{c}</option>
@@ -433,40 +407,30 @@ export function Admin({ published }) {
               <table>
                 <thead>
                   <tr>
-                    {[
-                      "الصنف",
-                      "القسم",
-                      "السعر",
-                      "الأولوية",
-                      "الحالة",
-                      "الإجراء",
-                    ].map((t) => (
+                    {["الصنف", "القسم", "السعر", "الأولوية", "الحالة", "الإجراء"].map((t) => (
                       <th key={t}>{t}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {visible.map((i) => (
-                      <tr key={i.id}>
-                        <td>{i.name}</td>
-                        <td>{i.category}</td>
-                        <td>{money(i.price)}</td>
-                        <td>{i.priority}</td>
-                        <td>
-                          {i.available ? "متاح" : "مخفي"}
-                          {i.offer ? " · عرض" : ""}
-                          {(i.featured ?? i.offer) ? " · في الواجهة" : ""}
-                        </td>
-                        <td>
-                          <button
-                            className="secondary"
-                            onClick={() => editItem(i)}
-                          >
-                            تعديل
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    <tr key={i.id}>
+                      <td>{i.name}</td>
+                      <td>{i.category}</td>
+                      <td>{money(i.price)}</td>
+                      <td>{i.priority}</td>
+                      <td>
+                        {i.available ? "متاح" : "مخفي"}
+                        {i.offer ? " · عرض" : ""}
+                        {(i.featured ?? i.offer) ? " · في الواجهة" : ""}
+                      </td>
+                      <td>
+                        <button className="secondary" onClick={() => editItem(i)}>
+                          تعديل
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
                   {!visible.length && (
                     <tr>
                       <td colSpan={6} className="empty-row">
@@ -480,13 +444,11 @@ export function Admin({ published }) {
           </>
         )}
         {unlocked && edit && (
-          <Modal
-            title={edit.id ? "تعديل صنف" : "صنف جديد"}
-            onClose={() => setEdit(null)}
-          >
+          <Modal title={edit.id ? "تعديل صنف" : "صنف جديد"} onClose={() => setEdit(null)}>
             <form onSubmit={saveItem}>
               <div className="form-grid">
-                <label className="field">القسم الرئيسي
+                <label className="field">
+                  القسم الرئيسي
                   <select value={sectionOf(edit)} onChange={(e) => setEdit({ ...edit, section: e.target.value })}>
                     <option value="main">المنيو الأساسي</option>
                     <option value="sweets">ركن الحلو</option>
@@ -504,11 +466,7 @@ export function Admin({ published }) {
                   ["image", "رابط الصورة", "text"],
                   ["featuredTitle", "عنوان بطاقة الواجهة (اختياري)", "text"],
                   ["featuredBadge", "شارة بطاقة الواجهة (اختياري)", "text"],
-                  [
-                    "featuredPriority",
-                    "ترتيب بطاقة الواجهة (الأقل أولاً)",
-                    "number",
-                  ],
+                  ["featuredPriority", "ترتيب بطاقة الواجهة (الأقل أولاً)", "number"],
                 ].map(([key, label, type]) => (
                   <label className="field" key={key}>
                     {label}
@@ -518,9 +476,7 @@ export function Admin({ published }) {
                       step={key === "price" ? "0.01" : undefined}
                       required={["name", "category", "price"].includes(key)}
                       value={edit[key] ?? ""}
-                      onChange={(e) =>
-                        setEdit({ ...edit, [key]: e.target.value })
-                      }
+                      onChange={(e) => setEdit({ ...edit, [key]: e.target.value })}
                     />
                   </label>
                 ))}
@@ -529,9 +485,7 @@ export function Admin({ published }) {
                 الوصف
                 <textarea
                   value={edit.description || ""}
-                  onChange={(e) =>
-                    setEdit({ ...edit, description: e.target.value })
-                  }
+                  onChange={(e) => setEdit({ ...edit, description: e.target.value })}
                 />
               </label>
               <label className="field">
@@ -542,12 +496,7 @@ export function Admin({ published }) {
                   onChange={(e) => {
                     let f = e.target.files[0];
                     if (!f) return;
-                    if (
-                      f.size > 500000 ||
-                      !["image/png", "image/jpeg", "image/webp"].includes(
-                        f.type,
-                      )
-                    ) {
+                    if (f.size > 500000 || !["image/png", "image/jpeg", "image/webp"].includes(f.type)) {
                       setErr("اختار صورة أقل من 500KB");
                       return;
                     }
@@ -567,9 +516,7 @@ export function Admin({ published }) {
                   <input
                     type="checkbox"
                     checked={!!edit[key]}
-                    onChange={(e) =>
-                      setEdit({ ...edit, [key]: e.target.checked })
-                    }
+                    onChange={(e) => setEdit({ ...edit, [key]: e.target.checked })}
                   />
                   {label}
                 </label>
@@ -583,9 +530,7 @@ export function Admin({ published }) {
                   onChange={(e) =>
                     setEdit({
                       ...edit,
-                      addonIds: [...e.target.selectedOptions].map(
-                        (o) => o.value,
-                      ),
+                      addonIds: [...e.target.selectedOptions].map((o) => o.value),
                     })
                   }
                 >
@@ -598,9 +543,7 @@ export function Admin({ published }) {
                     ))}
                 </select>
               </label>
-              <p className="muted">
-                لو مفيش إضافات محددة، هتظهر اقتراحات مناسبة من المنيو تلقائياً.
-              </p>
+              <p className="muted">لو مفيش إضافات محددة، هتظهر اقتراحات مناسبة من المنيو تلقائياً.</p>
               {err && <p className="error">{err}</p>}
               <button className="primary full">حفظ الصنف في المسودة</button>
               {edit.id && (

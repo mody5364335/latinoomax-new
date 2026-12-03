@@ -5,9 +5,32 @@ import { qodraLockup } from "../assets/qodraLockup.js";
 import { CART, read, store } from "../lib/storage.js";
 import { defaults } from "../lib/defaults.js";
 import { matchesSearch } from "../lib/format.js";
-import { matchesEn, getLang, saveLang, makeT, enSettings, enBranch, locName, locGroup, locDesc, locSize, locCat, locCatKey, sectionEn, fmtMoney } from "../lib/i18n.js";
+import {
+  matchesEn,
+  getLang,
+  saveLang,
+  makeT,
+  enSettings,
+  enBranch,
+  locName,
+  locGroup,
+  locDesc,
+  locSize,
+  locCat,
+  locCatKey,
+  sectionEn,
+  fmtMoney,
+} from "../lib/i18n.js";
 import { Hours } from "./Hours.jsx";
-import { addonCategories, sectionOf, sectionTitle, categoryRank, catKey, hasSpice, spicyDefault } from "../lib/sections.js";
+import {
+  addonCategories,
+  sectionOf,
+  sectionTitle,
+  categoryRank,
+  catKey,
+  hasSpice,
+  spicyDefault,
+} from "../lib/sections.js";
 import { suggestions, sauceSuggestions } from "../lib/suggestions.js";
 import { internationalPhone, orderText } from "../lib/order.js";
 import { Greeting } from "./Greeting.jsx";
@@ -31,11 +54,15 @@ function readTable() {
 
 export function Menu({ data }) {
   const [lang, setLangState] = useState(getLang);
-  const t = makeT(lang), isEn = lang === "en";
+  const t = makeT(lang),
+    isEn = lang === "en";
   const money = (n) => fmtMoney(lang, n);
   // v28: 11/11 offer items carry price 0 on purpose; show the offer tag instead of "0 ج".
   const priceOrOffer = (i) => (i.price > 0 ? money(i.price) : t("offerTag"));
-  const setLang = (l) => { setLangState(l); saveLang(l); };
+  const setLang = (l) => {
+    setLangState(l);
+    saveLang(l);
+  };
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = isEn ? "ltr" : "rtl";
@@ -49,7 +76,11 @@ export function Menu({ data }) {
     ...(table ? { dineInEnabled: true, deliveryEnabled: false, addressRequired: false } : {}),
   };
   // English only replaces a setting still at its default; custom settings are shown as written.
-  const s = isEn ? Object.fromEntries(Object.entries(base).map(([k, v]) => [k, enSettings[k] && v === defaults[k] ? enSettings[k] : v])) : base,
+  const s = isEn
+      ? Object.fromEntries(
+          Object.entries(base).map(([k, v]) => [k, enSettings[k] && v === defaults[k] ? enSettings[k] : v])
+        )
+      : base,
     items = data.items;
   const secTitle = (id) => (isEn ? sectionEn[id] || sectionEn.main : sectionTitle(id));
   const isDefaultBranch = (b) => b.name === defaults.branches[0].name;
@@ -106,9 +137,7 @@ export function Menu({ data }) {
       .map((l) => {
         let item = items.find((i) => i.id === l.id && i.available);
         if (!item) return null;
-        let addons = (l.extras || [])
-          .map((id) => items.find((i) => i.id === id && i.available))
-          .filter(Boolean);
+        let addons = (l.extras || []).map((id) => items.find((i) => i.id === id && i.available)).filter(Boolean);
         return {
           ...l,
           item,
@@ -126,57 +155,79 @@ export function Menu({ data }) {
     const id = setTimeout(() => setDeferredQuery(query), 250);
     return () => clearTimeout(id);
   }, [query]);
-  const cats = [
-      ...new Set(items.filter((i) => i.available && sectionOf(i) === section).map((i) => catKey(i))),
-    ].sort((a, b) => (section === "main" ? categoryRank(a) - categoryRank(b) : 0)),
+  const cats = [...new Set(items.filter((i) => i.available && sectionOf(i) === section).map((i) => catKey(i)))].sort(
+      (a, b) => (section === "main" ? categoryRank(a) - categoryRank(b) : 0)
+    ),
     filtered = useMemo(() => {
       const seen = new Set();
       return items
-      .filter(
-        (i) =>
-          i.available &&
-          (deferredQuery.trim() || sectionOf(i) === section) &&
-          (deferredQuery.trim() ||
-            !cat ||
-            (cat === "@offers" ? i.offer : catKey(i) === cat)) &&
-          (!deferredQuery.trim() || !addonCategories.has(i.category)) &&
-          (!deferredQuery.trim() || matchesSearch(i, deferredQuery) || matchesEn(i, deferredQuery)),
-      )
-      .sort((a, b) => (section === "main" && !cat && !deferredQuery.trim() ? categoryRank(catKey(a)) - categoryRank(catKey(b)) : 0) || a.priority - b.priority)
-      .filter((i) => !i.group || (!seen.has(i.group) && seen.add(i.group)));
+        .filter(
+          (i) =>
+            i.available &&
+            (deferredQuery.trim() || sectionOf(i) === section) &&
+            (deferredQuery.trim() || !cat || (cat === "@offers" ? i.offer : catKey(i) === cat)) &&
+            (!deferredQuery.trim() || !addonCategories.has(i.category)) &&
+            (!deferredQuery.trim() || matchesSearch(i, deferredQuery) || matchesEn(i, deferredQuery))
+        )
+        .sort(
+          (a, b) =>
+            (section === "main" && !cat && !deferredQuery.trim()
+              ? categoryRank(catKey(a)) - categoryRank(catKey(b))
+              : 0) || a.priority - b.priority
+        )
+        .filter((i) => !i.group || (!seen.has(i.group) && seen.add(i.group)));
     }, [items, section, cat, deferredQuery]);
   const featured = items
-    .filter(
-      (i) =>
-        i.available &&
-        (i.featured === true || (i.featured === undefined && i.offer)),
-    )
-    .sort(
-      (a, b) =>
-        (a.featuredPriority ?? a.priority) - (b.featuredPriority ?? b.priority),
-    );
+    .filter((i) => i.available && (i.featured === true || (i.featured === undefined && i.offer)))
+    .sort((a, b) => (a.featuredPriority ?? a.priority) - (b.featuredPriority ?? b.priority));
   const suggestCache = useMemo(() => new Map(), [items]);
-  function hasSuggestions(i) { let v = suggestCache.get(i.id); if (v === undefined) { v = suggestions(i, items).length + sauceSuggestions(i, items).length > 0; suggestCache.set(i.id, v); } return v; }
+  function hasSuggestions(i) {
+    let v = suggestCache.get(i.id);
+    if (v === undefined) {
+      v = suggestions(i, items).length + sauceSuggestions(i, items).length > 0;
+      suggestCache.set(i.id, v);
+    }
+    return v;
+  }
   const [offerIndex, setOfferIndex] = useState(0);
-  const offerIndexRef = useRef(0), offerHolding = useRef(false);
+  const offerIndexRef = useRef(0),
+    offerHolding = useRef(false);
   const offerNextAt = useRef(Date.now() + 6000);
-  function pauseOffers() { offerNextAt.current = Date.now() + 5000; }
-  function holdOffers() { offerHolding.current = true; pauseOffers(); }
-  function releaseOffers() { if (offerHolding.current) { offerHolding.current = false; pauseOffers(); } }
+  function pauseOffers() {
+    offerNextAt.current = Date.now() + 5000;
+  }
+  function holdOffers() {
+    offerHolding.current = true;
+    pauseOffers();
+  }
+  function releaseOffers() {
+    if (offerHolding.current) {
+      offerHolding.current = false;
+      pauseOffers();
+    }
+  }
   function goOffer(index, smooth = true) {
     const track = featureTrack.current;
     if (!track || !featured.length) return;
     const next = (index + featured.length) % featured.length;
     const card = track.children[next];
     if (!card) return;
-    const a = card.getBoundingClientRect(), b = track.getBoundingClientRect();
+    const a = card.getBoundingClientRect(),
+      b = track.getBoundingClientRect();
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // v28: scroll-snap-stop:always halts a multi-card smooth jump at the first card,
     // so snapping is lifted while the jump runs, then restored.
     track.style.scrollSnapType = "none";
-    track.scrollTo({ left: track.scrollLeft + (a.left - b.left) - (b.width - a.width) / 2, behavior: smooth && !reduce ? "smooth" : "instant" });
-    offerIndexRef.current = next; setOfferIndex(next);
-    const restore = () => { track.style.scrollSnapType = ""; clearTimeout(goOffer.snapTimer); };
+    track.scrollTo({
+      left: track.scrollLeft + (a.left - b.left) - (b.width - a.width) / 2,
+      behavior: smooth && !reduce ? "smooth" : "instant",
+    });
+    offerIndexRef.current = next;
+    setOfferIndex(next);
+    const restore = () => {
+      track.style.scrollSnapType = "";
+      clearTimeout(goOffer.snapTimer);
+    };
     clearTimeout(goOffer.snapTimer);
     if (smooth && !reduce) {
       track.addEventListener("scrollend", restore, { once: true });
@@ -189,9 +240,18 @@ export function Menu({ data }) {
     const track = featureTrack.current;
     if (!track) return;
     const b = track.getBoundingClientRect();
-    let best = 0, distance = Infinity;
-    [...track.children].forEach((card, index) => { const a = card.getBoundingClientRect(); const d = Math.abs((a.left+a.right)/2-(b.left+b.right)/2); if(d < distance){best=index;distance=d;} });
-    offerIndexRef.current = best; setOfferIndex(best);
+    let best = 0,
+      distance = Infinity;
+    [...track.children].forEach((card, index) => {
+      const a = card.getBoundingClientRect();
+      const d = Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2);
+      if (d < distance) {
+        best = index;
+        distance = d;
+      }
+    });
+    offerIndexRef.current = best;
+    setOfferIndex(best);
   }
   useEffect(() => {
     // Keep regular rotation at six seconds; each interaction gives five seconds to read.
@@ -209,9 +269,14 @@ export function Menu({ data }) {
         offerNextAt.current = Date.now() + 6000;
       }
     }, 100);
-    return () => { clearInterval(timer); window.removeEventListener("pointerup", release); window.removeEventListener("pointercancel", release); };
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
   }, [featured.length]);
-  const sizesOf = (i) => i.group ? items.filter((x) => x.available && x.group === i.group).sort((a, b) => a.price - b.price) : [];
+  const sizesOf = (i) =>
+    i.group ? items.filter((x) => x.available && x.group === i.group).sort((a, b) => a.price - b.price) : [];
   function details(i) {
     const sizes = sizesOf(i);
     const first = sizes[0] || i;
@@ -226,18 +291,24 @@ export function Menu({ data }) {
     const hf = isHalf(selected) ? { a: half.a.trim(), b: half.b.trim() } : null;
     if (hf && (!hf.a || !hf.b)) {
       setHalfTry(true);
-      setTimeout(() => document.getElementById("half-box")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+      setTimeout(
+        () => document.getElementById("half-box")?.scrollIntoView({ block: "center", behavior: "smooth" }),
+        50
+      );
       return;
     }
     let extras = [...extra].sort(),
       sp = hasSpice(selected) ? spice : null,
-      key = selected.id + "|" + extras.join(",") + (sp === null ? "" : sp ? "|hot" : "|normal") + (hf ? "|h:" + hf.a + "+" + hf.b : "");
+      key =
+        selected.id +
+        "|" +
+        extras.join(",") +
+        (sp === null ? "" : sp ? "|hot" : "|normal") +
+        (hf ? "|h:" + hf.a + "+" + hf.b : "");
     setCart((c) => {
       let found = c.find((l) => l.key === key);
       return found
-        ? c.map((l) =>
-            l.key === key ? { ...l, qty: Math.min(l.qty + 1, 99) } : l,
-          )
+        ? c.map((l) => (l.key === key ? { ...l, qty: Math.min(l.qty + 1, 99) } : l))
         : [...c, { key, id: selected.id, extras, qty: 1, spice: sp, half: hf }];
     });
     setSelected(null);
@@ -246,11 +317,7 @@ export function Menu({ data }) {
   }
   function change(key, delta) {
     setCart((c) =>
-      c
-        .map((l) =>
-          l.key === key ? { ...l, qty: Math.min(99, l.qty + delta) } : l,
-        )
-        .filter((l) => l.qty > 0),
+      c.map((l) => (l.key === key ? { ...l, qty: Math.min(99, l.qty + delta) } : l)).filter((l) => l.qty > 0)
     );
   }
   function checkout(e) {
@@ -265,9 +332,7 @@ export function Menu({ data }) {
       setError(t("errType"));
       return;
     }
-    let phone = customer.phone
-      .replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c))
-      .replace(/[\s()+-]/g, "");
+    let phone = customer.phone.replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[\s()+-]/g, "");
     if (customer.phone && !/^\d{8,15}$/.test(phone)) {
       setError(t("errPhone"));
       return;
@@ -288,25 +353,15 @@ export function Menu({ data }) {
     setOpen(false);
     setCustomer((c) => ({ ...c, notes: "" }));
     try {
-      let win = window.open(
-        "https://wa.me/" + s.orderPhone + "?text=" + encodeURIComponent(text),
-        "_blank",
-      );
+      let win = window.open("https://wa.me/" + s.orderPhone + "?text=" + encodeURIComponent(text), "_blank");
       if (win) win.opener = null;
-      setNotice(
-        win
-          ? t("waReady")
-          : t("waBlocked"),
-      );
+      setNotice(win ? t("waReady") : t("waBlocked"));
     } catch {
-      setNotice(
-        t("waFail"),
-      );
+      setNotice(t("waFail"));
     }
   }
   const hero =
-    items.find((i) => i.available && /بيتزا/.test(i.category) && i.image) ||
-    items.find((i) => i.available && i.image);
+    items.find((i) => i.available && /بيتزا/.test(i.category) && i.image) || items.find((i) => i.available && i.image);
   return (
     <>
       <header className="menu-header">
@@ -318,23 +373,31 @@ export function Menu({ data }) {
           </a>
           <Greeting t={t} />
         </div>
-        <button className="lang-toggle" lang={isEn ? "ar" : "en"} aria-label={t("langAria")}
-          onClick={() => setLang(isEn ? "ar" : "en")}>{t("langBtn")}</button>
+        <button
+          className="lang-toggle"
+          lang={isEn ? "ar" : "en"}
+          aria-label={t("langAria")}
+          onClick={() => setLang(isEn ? "ar" : "en")}
+        >
+          {t("langBtn")}
+        </button>
         <button className="primary" onClick={() => setOpen(true)}>
           {t("cart")} <span className="bubble">{qty}</span>
         </button>
       </header>
       <main>
-        {new URLSearchParams(location.search).has("preview") && (
-          <div className="notice">
-            {t("previewNotice")}
-          </div>
-        )}
+        {new URLSearchParams(location.search).has("preview") && <div className="notice">{t("previewNotice")}</div>}
         {s.featuredEnabled && featured.length > 0 && (
-          <section className="featured" aria-label={t("featuredAria")}
-            onPointerDownCapture={holdOffers} onPointerUpCapture={releaseOffers}
-            onPointerCancelCapture={releaseOffers} onWheelCapture={pauseOffers}
-            onKeyDownCapture={pauseOffers} onClickCapture={pauseOffers}>
+          <section
+            className="featured"
+            aria-label={t("featuredAria")}
+            onPointerDownCapture={holdOffers}
+            onPointerUpCapture={releaseOffers}
+            onPointerCancelCapture={releaseOffers}
+            onWheelCapture={pauseOffers}
+            onKeyDownCapture={pauseOffers}
+            onClickCapture={pauseOffers}
+          >
             <div className="section-head">
               <div>
                 <p className="eyebrow">{t("eyebrowPicks")}</p>
@@ -363,27 +426,43 @@ export function Menu({ data }) {
                 const n = featured.length;
                 const dist = Math.min((index - offerIndex + n) % n, (offerIndex - index + n) % n);
                 return (
-                <button
-                  className="feature-card"
-                  key={i.id}
-                  onClick={() => details(i)}
-                >
-                  {dist <= 2 ? <Photo item={i} mobile lowPriority /> : <div className="placeholder">L<span>✳</span></div>}
-                  <span className="feature-copy">
-                    <small>
-                      {isEn ? (i.offer ? t("offerBadge") : t("fromMenu")) : (i.featuredBadge || (i.offer ? t("offerBadge") : t("fromMenu")))}
-                    </small>
-                    <b>{isEn ? iName(i) : (i.featuredTitle || i.name)}</b>
-                    <span>
-                      <strong>{priceOrOffer(i)}</strong> <i>{t("seeDetails")}</i>
+                  <button className="feature-card" key={i.id} onClick={() => details(i)}>
+                    {dist <= 2 ? (
+                      <Photo item={i} mobile lowPriority />
+                    ) : (
+                      <div className="placeholder">
+                        L<span>✳</span>
+                      </div>
+                    )}
+                    <span className="feature-copy">
+                      <small>
+                        {isEn
+                          ? i.offer
+                            ? t("offerBadge")
+                            : t("fromMenu")
+                          : i.featuredBadge || (i.offer ? t("offerBadge") : t("fromMenu"))}
+                      </small>
+                      <b>{isEn ? iName(i) : i.featuredTitle || i.name}</b>
+                      <span>
+                        <strong>{priceOrOffer(i)}</strong> <i>{t("seeDetails")}</i>
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
                 );
               })}
             </div>
             <div className="offer-pagination" aria-label={t("offerPos")}>
-              <div className="offer-bars">{featured.map((item,index) => <button key={item.id} className={offerIndex === index ? "current" : ""} aria-label={t("offerN", {i: index+1, n: featured.length})} aria-current={offerIndex === index ? "true" : undefined} onClick={() => goOffer(index)} />)}</div>
+              <div className="offer-bars">
+                {featured.map((item, index) => (
+                  <button
+                    key={item.id}
+                    className={offerIndex === index ? "current" : ""}
+                    aria-label={t("offerN", { i: index + 1, n: featured.length })}
+                    aria-current={offerIndex === index ? "true" : undefined}
+                    onClick={() => goOffer(index)}
+                  />
+                ))}
+              </div>
             </div>
           </section>
         )}
@@ -395,9 +474,7 @@ export function Menu({ data }) {
             <a className="accent" href="#menu">
               {t("seeMenu")}
             </a>
-            <div className="hero-note">
-              {t("heroNote", { n: items.filter((i) => i.available).length })}
-            </div>
+            <div className="hero-note">{t("heroNote", { n: items.filter((i) => i.available).length })}</div>
           </div>
           <div className="hero-photo">
             <Photo item={hero} eager />
@@ -431,20 +508,38 @@ export function Menu({ data }) {
             <nav className="categories" aria-label={t("catsAria")}>
               <div className="menu-sections" aria-label={t("mainSecAria")}>
                 {["main", "sweets", "drinks"].map((id) => (
-                  <button key={id} className={section === id ? "active" : ""}
+                  <button
+                    key={id}
+                    className={section === id ? "active" : ""}
                     aria-pressed={section === id}
-                    onClick={() => { setSection(id); setCat(""); setQuery(""); setCount(24); }}>
+                    onClick={() => {
+                      setSection(id);
+                      setCat("");
+                      setQuery("");
+                      setCount(24);
+                    }}
+                  >
                     {secTitle(id)}
                   </button>
                 ))}
               </div>
               <div className="category-filter" key={section} aria-label={t("filterAria")}>
-                {[["", t("allItems")], ["@offers", t("offers")], ...cats.map((c) => [c, locCat(lang, c)])].map(([id, title]) => (
-                  <button key={id} aria-pressed={!deferredQuery.trim() && cat === id} className={!deferredQuery.trim() && cat === id ? "active" : ""}
-                    onClick={() => { setCat(id); setQuery(""); setCount(24); }}>
-                    {title}
-                  </button>
-                ))}
+                {[["", t("allItems")], ["@offers", t("offers")], ...cats.map((c) => [c, locCat(lang, c)])].map(
+                  ([id, title]) => (
+                    <button
+                      key={id}
+                      aria-pressed={!deferredQuery.trim() && cat === id}
+                      className={!deferredQuery.trim() && cat === id ? "active" : ""}
+                      onClick={() => {
+                        setCat(id);
+                        setQuery("");
+                        setCount(24);
+                      }}
+                    >
+                      {title}
+                    </button>
+                  )
+                )}
               </div>
             </nav>
             <div>
@@ -454,7 +549,9 @@ export function Menu({ data }) {
                     ? t("searchResults")
                     : cat === "@offers"
                       ? t("offers")
-                      : cat ? locCat(lang, cat) : secTitle(section)}
+                      : cat
+                        ? locCat(lang, cat)
+                        : secTitle(section)}
                 </h3>
                 <span>{t("nItems", { n: filtered.length })}</span>
               </div>
@@ -470,41 +567,61 @@ export function Menu({ data }) {
                       {i.offer && <span className="badge">{t("offerTag")}</span>}
                     </button>
                     <div className="card-body">
-                      <small>{deferredQuery.trim() ? `${secTitle(sectionOf(i))} · ${locCatKey(lang, i)}` : locCatKey(lang, i)}</small>
+                      <small>
+                        {deferredQuery.trim()
+                          ? `${secTitle(sectionOf(i))} · ${locCatKey(lang, i)}`
+                          : locCatKey(lang, i)}
+                      </small>
                       <h3>{i.group ? locGroup(lang, i.group) : iName(i)}</h3>
                       {i.description && <p className="item-description">{iDesc(i)}</p>}
                       {i.variant && <p className="muted">{i.variant}</p>}
-                      {i.group && <p className="muted">{sizesOf(i).map((x) => locSize(lang, x.size)).join(" · ")}</p>}
+                      {i.group && (
+                        <p className="muted">
+                          {sizesOf(i)
+                            .map((x) => locSize(lang, x.size))
+                            .join(" · ")}
+                        </p>
+                      )}
                       <div className="card-bottom">
-                        <strong>{i.group ? <><small className="from">{t("from")}</small>{money(Math.min(...sizesOf(i).map((x) => x.price)))}</> : priceOrOffer(i)}</strong>
+                        <strong>
+                          {i.group ? (
+                            <>
+                              <small className="from">{t("from")}</small>
+                              {money(Math.min(...sizesOf(i).map((x) => x.price)))}
+                            </>
+                          ) : (
+                            priceOrOffer(i)
+                          )}
+                        </strong>
                         <button
                           className="add"
                           aria-label={t("addX", { x: i.group ? locGroup(lang, i.group) : iName(i) })}
                           onClick={() => details(i)}
                         >
-                          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                          <svg
+                            viewBox="0 0 24 24"
+                            width="18"
+                            height="18"
+                            aria-hidden="true"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                          >
+                            <path d="M12 5v14M5 12h14" />
+                          </svg>
                         </button>
                       </div>
-                      <button
-                        className="detail-link"
-                        onClick={() => details(i)}
-                      >
-                        {hasSuggestions(i)
-                          ? t("completeOrder")
-                          : t("itemDetails")}
+                      <button className="detail-link" onClick={() => details(i)}>
+                        {hasSuggestions(i) ? t("completeOrder") : t("itemDetails")}
                       </button>
                     </div>
                   </article>
                 ))}
               </div>
-              {!filtered.length && (
-                <div className="empty">{t("noResults")}</div>
-              )}
+              {!filtered.length && <div className="empty">{t("noResults")}</div>}
               {count < filtered.length && (
-                <button
-                  className="secondary more"
-                  onClick={() => setCount(count + 24)}
-                >
+                <button className="secondary more" onClick={() => setCount(count + 24)}>
                   {t("moreItems")}
                 </button>
               )}
@@ -519,12 +636,7 @@ export function Menu({ data }) {
               <p className="eyebrow">{t("contactsEyebrow")}</p>
               <h2>{s.contactsTitle}</h2>
             </div>
-            <img
-              className="contact-mark"
-              src={bullMark}
-              alt=""
-              aria-hidden="true"
-            />
+            <img className="contact-mark" src={bullMark} alt="" aria-hidden="true" />
           </div>
           <Hours t={t} lang={lang} />
           <div className="branch-grid">
@@ -568,48 +680,33 @@ export function Menu({ data }) {
                 </article>
               ))}
           </div>
-          {!(
-            Array.isArray(s.branches) &&
-            s.branches.some((b) => b.name && (b.phones?.length || b.phone))
-          ) && (
-            <p className="contacts-empty">
-              {t("contactsEmpty")}
-            </p>
+          {!(Array.isArray(s.branches) && s.branches.some((b) => b.name && (b.phones?.length || b.phone))) && (
+            <p className="contacts-empty">{t("contactsEmpty")}</p>
           )}
         </section>
       )}
       <footer>
-        <b className="foot-brand"><img className="foot-mark" src={bullMark} alt="" aria-hidden="true" />{s.brand}</b>
-        <p>
-          {t("footPrices")}
-        </p>
-        <p>
-          {t("footOrder")}
-        </p>
+        <b className="foot-brand">
+          <img className="foot-mark" src={bullMark} alt="" aria-hidden="true" />
+          {s.brand}
+        </b>
+        <p>{t("footPrices")}</p>
+        <p>{t("footOrder")}</p>
         <div className="credit">
           <p className="credit-rights" dir="ltr">
             LatinooMax Restaurant &amp; Cafe. All Rights Reserved 2026 - 2027
           </p>
           <p className="credit-dev">
             <span>{t("devBy")}</span>
-            <img
-              className="credit-lockup"
-              src={qodraLockup}
-              alt="Qodra | قدرة"
-            />
+            <img className="credit-lockup" src={qodraLockup} alt="Qodra | قدرة" />
           </p>
           <p className="credit-music">
-            {t("musicBy")}{" "}
-            <span dir="ltr">La Vie Élégante · Jakob Welik</span>
+            {t("musicBy")} <span dir="ltr">La Vie Élégante · Jakob Welik</span>
           </p>
           <p className="credit-music">
             <span dir="ltr">
               Duet Musette · Kevin MacLeod (
-              <a
-                href="https://creativecommons.org/licenses/by/4.0/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
                 CC BY 4.0
               </a>
               )
@@ -634,7 +731,9 @@ export function Menu({ data }) {
           <span>
             {t("viewCart")} <b>{qty}</b>
           </span>
-          <strong>{money(total)} {isEn ? "→" : "←"}</strong>
+          <strong>
+            {money(total)} {isEn ? "→" : "←"}
+          </strong>
         </button>
       )}
       {notice && (
@@ -643,123 +742,139 @@ export function Menu({ data }) {
         </div>
       )}
       {selected && (
-        <Modal className={`detail${selected.group || /بيتزا كبير/.test(selected.category) ? " sizes" : ""}`} title={selected.group ? locGroup(lang, selected.group) : iName(selected)} closeLabel={t("close")} onClose={() => setSelected(null)}>
+        <Modal
+          className={`detail${selected.group || /بيتزا كبير/.test(selected.category) ? " sizes" : ""}`}
+          title={selected.group ? locGroup(lang, selected.group) : iName(selected)}
+          closeLabel={t("close")}
+          onClose={() => setSelected(null)}
+        >
           <div className="detail-grid">
-          <div className="detail-media">
-          <Photo item={selected} className="detail-photo" mobile />
-          </div>
-          <div className="detail-info">
-          <p>
-            {selected.description ? iDesc(selected) : locCat(lang, selected.category)} {selected.variant}
-          </p>
-          {selected.group ? (
-            <>
-              <h3>{t("chooseSize")}</h3>
-              {sizesOf(selected).map((x) => (
-                <label className="check addon size" key={x.id}>
-                  <input type="radio" name="pizza-size" checked={x.id === selected.id}
-                    onChange={() => { setSelected(x); setExtra([]); }} />
-                  <span>{locSize(lang, x.size)}</span>
-                  <b>{money(x.price)}</b>
-                </label>
-              ))}
-            </>
-          ) : /بيتزا كبير/.test(selected.category) ? (
-            <>
-              <h3>{t("chooseSize")}</h3>
-              <label className="check addon size unavailable">
-                <input type="radio" name="pizza-size" disabled />
-                <span>{t("medium")}</span>
-                <b className="muted">{t("unavailable")}</b>
-              </label>
-              <label className="check addon size">
-                <input type="radio" name="pizza-size" checked readOnly />
-                <span>{t("large")}</span>
-                <b>{money(selected.price)}</b>
-              </label>
-            </>
-          ) : <strong>{priceOrOffer(selected)}</strong>}
-          {isHalf(selected) && (
-            <>
-              <h3 id="half-box">{t("halfTitle")}</h3>
-              <p className="muted">{t("halfNote")}</p>
-              <label className="field">
-                {t("halfA")}
-                <input type="text" maxLength={60} value={half.a} onChange={(e) => setHalf({ ...half, a: e.target.value })} />
-              </label>
-              <label className="field">
-                {t("halfB")}
-                <input type="text" maxLength={60} value={half.b} onChange={(e) => setHalf({ ...half, b: e.target.value })} />
-              </label>
-              {halfTry && (!half.a.trim() || !half.b.trim()) && <p className="error">{t("halfNeeded")}</p>}
-            </>
-          )}
-          {hasSpice(selected) && (
-            <>
-              <h3>{t("spiceTitle")}</h3>
-              <label className="check addon size">
-                <input type="radio" name="spice" checked={!spice} onChange={() => setSpice(false)} />
-                <span>{t("spiceNormal")}</span>
-              </label>
-              <label className="check addon size">
-                <input type="radio" name="spice" checked={spice} onChange={() => setSpice(true)} />
-                <span>{t("spiceHot")}</span>
-              </label>
-            </>
-          )}
-          {(() => {
-            const addonRow = (a) => (
-              <label className="check addon" key={a.id}>
-                <input
-                  type="checkbox"
-                  checked={extra.includes(a.id)}
-                  onChange={(e) =>
-                    setExtra(
-                      e.target.checked
-                        ? [...extra, a.id]
-                        : extra.filter((id) => id !== a.id),
-                    )
-                  }
-                />
-                <span>{iName(a)}</span>
-                <b>+ {money(a.price)}</b>
-              </label>
-            );
-            const addons = suggestions(selected, items);
-            const sauces = sauceSuggestions(selected, items);
-            return (
-              <>
-                {addons.length > 0 && (
-                  <>
-                    <h3>{t("completeTitle")}</h3>
-                    <p className="muted">
-                      {t("addonsNote")}
-                    </p>
-                    {addons.map(addonRow)}
-                  </>
-                )}
-                {sauces.length > 0 && (
-                  <>
-                    <h3>{t("sauces")}</h3>
-                    {sauces.map(addonRow)}
-                  </>
-                )}
-              </>
-            );
-          })()}
-          <button className="accent full" onClick={add}>
-            <span>{t("addToCart")}</span>
-            <bdi>{(() => {
-              const p = selected.price +
-                extra.reduce(
-                  (sum, id) =>
-                    sum + (items.find((i) => i.id === id)?.price || 0),
-                  0,
+            <div className="detail-media">
+              <Photo item={selected} className="detail-photo" mobile />
+            </div>
+            <div className="detail-info">
+              <p>
+                {selected.description ? iDesc(selected) : locCat(lang, selected.category)} {selected.variant}
+              </p>
+              {selected.group ? (
+                <>
+                  <h3>{t("chooseSize")}</h3>
+                  {sizesOf(selected).map((x) => (
+                    <label className="check addon size" key={x.id}>
+                      <input
+                        type="radio"
+                        name="pizza-size"
+                        checked={x.id === selected.id}
+                        onChange={() => {
+                          setSelected(x);
+                          setExtra([]);
+                        }}
+                      />
+                      <span>{locSize(lang, x.size)}</span>
+                      <b>{money(x.price)}</b>
+                    </label>
+                  ))}
+                </>
+              ) : /بيتزا كبير/.test(selected.category) ? (
+                <>
+                  <h3>{t("chooseSize")}</h3>
+                  <label className="check addon size unavailable">
+                    <input type="radio" name="pizza-size" disabled />
+                    <span>{t("medium")}</span>
+                    <b className="muted">{t("unavailable")}</b>
+                  </label>
+                  <label className="check addon size">
+                    <input type="radio" name="pizza-size" checked readOnly />
+                    <span>{t("large")}</span>
+                    <b>{money(selected.price)}</b>
+                  </label>
+                </>
+              ) : (
+                <strong>{priceOrOffer(selected)}</strong>
+              )}
+              {isHalf(selected) && (
+                <>
+                  <h3 id="half-box">{t("halfTitle")}</h3>
+                  <p className="muted">{t("halfNote")}</p>
+                  <label className="field">
+                    {t("halfA")}
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={half.a}
+                      onChange={(e) => setHalf({ ...half, a: e.target.value })}
+                    />
+                  </label>
+                  <label className="field">
+                    {t("halfB")}
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={half.b}
+                      onChange={(e) => setHalf({ ...half, b: e.target.value })}
+                    />
+                  </label>
+                  {halfTry && (!half.a.trim() || !half.b.trim()) && <p className="error">{t("halfNeeded")}</p>}
+                </>
+              )}
+              {hasSpice(selected) && (
+                <>
+                  <h3>{t("spiceTitle")}</h3>
+                  <label className="check addon size">
+                    <input type="radio" name="spice" checked={!spice} onChange={() => setSpice(false)} />
+                    <span>{t("spiceNormal")}</span>
+                  </label>
+                  <label className="check addon size">
+                    <input type="radio" name="spice" checked={spice} onChange={() => setSpice(true)} />
+                    <span>{t("spiceHot")}</span>
+                  </label>
+                </>
+              )}
+              {(() => {
+                const addonRow = (a) => (
+                  <label className="check addon" key={a.id}>
+                    <input
+                      type="checkbox"
+                      checked={extra.includes(a.id)}
+                      onChange={(e) =>
+                        setExtra(e.target.checked ? [...extra, a.id] : extra.filter((id) => id !== a.id))
+                      }
+                    />
+                    <span>{iName(a)}</span>
+                    <b>+ {money(a.price)}</b>
+                  </label>
                 );
-              return p > 0 ? money(p) : t("offerTag");
-            })()}</bdi>
-          </button>
-          </div>
+                const addons = suggestions(selected, items);
+                const sauces = sauceSuggestions(selected, items);
+                return (
+                  <>
+                    {addons.length > 0 && (
+                      <>
+                        <h3>{t("completeTitle")}</h3>
+                        <p className="muted">{t("addonsNote")}</p>
+                        {addons.map(addonRow)}
+                      </>
+                    )}
+                    {sauces.length > 0 && (
+                      <>
+                        <h3>{t("sauces")}</h3>
+                        {sauces.map(addonRow)}
+                      </>
+                    )}
+                  </>
+                );
+              })()}
+              <button className="accent full" onClick={add}>
+                <span>{t("addToCart")}</span>
+                <bdi>
+                  {(() => {
+                    const p =
+                      selected.price + extra.reduce((sum, id) => sum + (items.find((i) => i.id === id)?.price || 0), 0);
+                    return p > 0 ? money(p) : t("offerTag");
+                  })()}
+                </bdi>
+              </button>
+            </div>
           </div>
         </Modal>
       )}
@@ -787,11 +902,11 @@ export function Menu({ data }) {
                   <div className="cart-line" key={l.key}>
                     <div>
                       <b>{iName(l.item)}</b>
-                      {l.spice != null && (
-                        <p className="muted">{l.spice ? t("spiceHot") : t("spiceNormal")}</p>
-                      )}
+                      {l.spice != null && <p className="muted">{l.spice ? t("spiceHot") : t("spiceNormal")}</p>}
                       {l.half && (
-                        <p className="muted">{t("halfA")}: {l.half.a} | {t("halfB")}: {l.half.b}</p>
+                        <p className="muted">
+                          {t("halfA")}: {l.half.a} | {t("halfB")}: {l.half.b}
+                        </p>
                       )}
                       {l.addons.map((a) => (
                         <p key={a.id} className="muted">
@@ -800,29 +915,18 @@ export function Menu({ data }) {
                       ))}
                       <p className="muted">{t("unitPrice", { p: money(l.unit) })}</p>
                       <div className="qty">
-                        <button
-                          aria-label={t("decrease", { x: iName(l.item) })}
-                          onClick={() => change(l.key, -1)}
-                        >
+                        <button aria-label={t("decrease", { x: iName(l.item) })} onClick={() => change(l.key, -1)}>
                           −
                         </button>
                         <span>{l.qty}</span>
-                        <button
-                          aria-label={t("increase", { x: iName(l.item) })}
-                          onClick={() => change(l.key, 1)}
-                        >
+                        <button aria-label={t("increase", { x: iName(l.item) })} onClick={() => change(l.key, 1)}>
                           +
                         </button>
                       </div>
                     </div>
                     <div>
                       <strong>{money(l.unit * l.qty)}</strong>
-                      <button
-                        className="danger"
-                        onClick={() =>
-                          setCart((c) => c.filter((x) => x.key !== l.key))
-                        }
-                      >
+                      <button className="danger" onClick={() => setCart((c) => c.filter((x) => x.key !== l.key))}>
                         {t("remove")}
                       </button>
                     </div>
@@ -844,9 +948,7 @@ export function Menu({ data }) {
                       value="delivery"
                       disabled={!s.deliveryEnabled}
                       checked={customer.type === "delivery"}
-                      onChange={() =>
-                        setCustomer({ ...customer, type: "delivery" })
-                      }
+                      onChange={() => setCustomer({ ...customer, type: "delivery" })}
                     />
                     {s.deliveryLabel}
                     {!s.deliveryEnabled && t("unavailableNow")}
@@ -858,36 +960,36 @@ export function Menu({ data }) {
                       value="dineIn"
                       disabled={!s.dineInEnabled}
                       checked={customer.type === "dineIn"}
-                      onChange={() =>
-                        setCustomer({ ...customer, type: "dineIn" })
-                      }
+                      onChange={() => setCustomer({ ...customer, type: "dineIn" })}
                     />
                     {s.dineInLabel}
                     {!s.dineInEnabled && t("unavailableNow")}
                   </label>
                 </div>
                 {table && (
-                  <p className="notice"><b>{isEn ? "Table " + table : "ترابيزة " + table}</b></p>
+                  <p className="notice">
+                    <b>{isEn ? "Table " + table : "ترابيزة " + table}</b>
+                  </p>
                 )}
                 {[
                   ["name", s.nameLabel, s.nameRequired, "text"],
                   ["address", s.addressLabel, s.addressRequired, "text"],
                   ["phone", s.phoneLabel, s.phoneRequired, "tel"],
-                ].filter(([key]) => !(table && key === "address")).map(([key, label, required, type]) => (
-                  <label className="field" key={key}>
-                    {label} {required && "*"}
-                    <input
-                      name={key}
-                      type={type}
-                      required={required}
-                      maxLength={key === "address" ? 500 : 100}
-                      value={customer[key]}
-                      onChange={(e) =>
-                        setCustomer({ ...customer, [key]: e.target.value })
-                      }
-                    />
-                  </label>
-                ))}
+                ]
+                  .filter(([key]) => !(table && key === "address"))
+                  .map(([key, label, required, type]) => (
+                    <label className="field" key={key}>
+                      {label} {required && "*"}
+                      <input
+                        name={key}
+                        type={type}
+                        required={required}
+                        maxLength={key === "address" ? 500 : 100}
+                        value={customer[key]}
+                        onChange={(e) => setCustomer({ ...customer, [key]: e.target.value })}
+                      />
+                    </label>
+                  ))}
                 {s.notesEnabled && (
                   <label className="field">
                     {s.notesLabel}
@@ -895,27 +997,19 @@ export function Menu({ data }) {
                       name="notes"
                       maxLength={1500}
                       value={customer.notes}
-                      onChange={(e) =>
-                        setCustomer({ ...customer, notes: e.target.value })
-                      }
+                      onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
                     />
                   </label>
                 )}
                 <p className="muted">
-                  {t("waNote")}{" "}
-                  {s.clearCart
-                    ? t("clearNote")
-                    : ""}
+                  {t("waNote")} {s.clearCart ? t("clearNote") : ""}
                 </p>
                 {error && (
                   <p role="alert" className="error">
                     {error}
                   </p>
                 )}
-                <button
-                  className="primary full"
-                  disabled={!s.deliveryEnabled && !s.dineInEnabled}
-                >
+                <button className="primary full" disabled={!s.deliveryEnabled && !s.dineInEnabled}>
                   {t("continueWa")}
                 </button>
               </form>

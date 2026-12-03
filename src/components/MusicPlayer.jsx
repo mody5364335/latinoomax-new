@@ -96,7 +96,7 @@ export function MusicPlayer({ t }) {
       const a = el.current;
       if (a) a.pause();
     },
-    [],
+    []
   );
 
   return (

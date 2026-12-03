@@ -1,6 +1,6 @@
 # LATINOO MAX, React + Vite
 
-Arabic RTL restaurant menu, built with React 18 and Vite. All 494 original items and 45 categories remain in `items.json` with their original names, categories and prices. Product images use the existing Foodics URLs; some are category photos.
+Arabic RTL restaurant menu, built with React 18 and Vite. The menu lives in `items.json` (470 items). Product photos are WebP files in `photos/web/`, with a phone copy of each in `photos/web/m/`.
 
 ## Project structure
 
@@ -15,7 +15,9 @@ src/
   lib/                   Helpers: storage, formatting, data validation, sections, order text, suggestions, defaults, admin tools
   assets/                Brand logo
   styles/style.css       All styles
-scripts/package-build.mjs  Bundles the Vite build into the single-file index.html and admin.html
+scripts/build.mjs          Vite build (menu and admin separately); also regenerates src/lib/mobilePhotos.js
+scripts/package-build.mjs  Turns the build into the single-file index.html and admin.html with their CSP hashes
+scripts/check.mjs          One-shot repo check (npm run check)
 ```
 
 index.html, admin.html and items.json stay in the repository root because GitHub Pages serves main/root.
@@ -107,3 +109,13 @@ Every JSON item now has a short Arabic description, shown under the card title a
 ### Ingredient-style draft descriptions, recipe review required
 
 Descriptions are now ingredient-style drafts rather than name restatements. Typical-recipe assumptions were used for pizza base/sauce/cheese, sandwich breads and garlic sauce on chicken shawarma, creamy/pesto/bolognese pasta sauces, milkshake milk/ice cream, coffee/milk drinks, cheesecake biscuit/cream-cheese layers, molten chocolate centers, cinnamon rolls and other familiar desserts. They are not verified restaurant recipes. Signature names remain generic. Owner/restaurant review is required before merging or showing these as confirmed ingredients to customers; these descriptions are not allergen guidance.
+
+## Before committing
+
+```sh
+npm run release   # build + package: rewrites index.html and admin.html. Never edit those by hand (the CSP hash would break).
+npm run check     # items.json valid, every photo has a phone copy, committed build equals a fresh build
+npm run lint      # prettier
+```
+
+`src/lib/mobilePhotos.js` is generated from `items.json` and `photos/web/m/`. The build fails if an item photo has no phone copy. The photo cache-buster is `PHOTO_VERSION` in `src/lib/version.js`; bump it when photo files change under the same name.

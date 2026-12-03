@@ -8,13 +8,16 @@
     "build": "node scripts/build.mjs",
     "package": "node scripts/package-build.mjs",
     "release": "node scripts/build.mjs && node scripts/package-build.mjs",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "mobile-photos": "node scripts/mobile-photos.mjs",
+    "check": "node scripts/check.mjs",
+    "format": "prettier --write src scripts",
+    "lint": "prettier --check src scripts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@playwright/test": "^1.65.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "vite": "^8.3.8",
@@ -22,6 +25,7 @@
   },
   "type": "module",
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.1"
   }

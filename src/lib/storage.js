@@ -1,5 +1,3 @@
-
-
 export const DRAFT = "latino-draft-v1";
 export const LOCK = "latino-editor-lock-v1";
 export const CART = "latino-react-cart-v2";

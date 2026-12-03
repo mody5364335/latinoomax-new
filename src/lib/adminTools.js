@@ -1,13 +1,5 @@
-
-
 export async function hash(p, s) {
-  let k = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(p),
-    "PBKDF2",
-    false,
-    ["deriveBits"],
-  );
+  let k = await crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveBits"]);
   let b = await crypto.subtle.deriveBits(
     {
       name: "PBKDF2",
@@ -16,7 +8,7 @@ export async function hash(p, s) {
       hash: "SHA-256",
     },
     k,
-    256,
+    256
   );
   return Array.from(new Uint8Array(b))
     .map((x) => x.toString(16).padStart(2, "0"))
@@ -36,12 +28,13 @@ const GH_TOKEN = "latino-gh-token-v1";
 // التوكن بيتحفظ في sessionStorage: التاب ده بس، وبيتمسح أول ما التاب يتقفل.
 // مش في localStorage لأن أوريجن github.io مشترك بين كل مشاريع الحساب.
 const jar = () => (typeof sessionStorage !== "undefined" ? sessionStorage : localStorage);
-export const hasToken = () => {
-  try { return !!jar().getItem(GH_TOKEN); } catch { return false; }
-};
 export function forgetToken() {
-  try { jar().removeItem(GH_TOKEN); } catch {}
-  try { localStorage.removeItem(GH_TOKEN); } catch {}
+  try {
+    jar().removeItem(GH_TOKEN);
+  } catch {}
+  try {
+    localStorage.removeItem(GH_TOKEN);
+  } catch {}
 }
 // Publishes items.json straight to the repo (GitHub Pages then serves it).
 // The token is typed once per browser tab and kept only in that tab.
@@ -62,14 +55,15 @@ export async function publish(body) {
   let sha = (await r.json()).sha;
   let bytes = new TextEncoder().encode(body),
     bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000)
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   r = await fetch(api, {
     method: "PUT",
     headers: { ...h, "Content-Type": "application/json" },
     body: JSON.stringify({ message: "Menu update from admin", content: btoa(bin), sha }),
   });
   if (!r.ok) throw Error("فشل النشر (" + r.status + ")");
-  try { jar().setItem(GH_TOKEN, token); } catch {}
+  try {
+    jar().setItem(GH_TOKEN, token);
+  } catch {}
   return true;
 }

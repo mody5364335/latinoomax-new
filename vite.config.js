@@ -1,10 +1,7 @@
-import {defineConfig} from 'vite';
-import {viteSingleFile} from 'vite-plugin-singlefile';
+import { defineConfig } from 'vite';
+import { common } from './scripts/vite-common.mjs';
+
 export default defineConfig({
-  base:'./',
-  plugins:[viteSingleFile()],
-  build:{
-    rollupOptions:{input:{menu:'src/app.html',admin:'src/admin.html'}},
-    minify:'esbuild'
-  }
+  ...common,
+  build: { ...common.build, rollupOptions: { input: { menu: 'src/app.html', admin: 'src/admin.html' } } },
 });

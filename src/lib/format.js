@@ -1,5 +1,3 @@
-
-
 export const money = (n) => Number(n).toLocaleString("ar-EG") + " ج.م";
 export const norm = (s) =>
   String(s || "")
@@ -11,21 +9,23 @@ export const norm = (s) =>
     .replace(/ء/g, "")
     .replace(/[ىی]/g, "ي")
     .replace(/ة/g, "ه")
-    .toLowerCase().trim();
-export const searchTerm = (s) => norm(s)
-  .replace(/عصاير|عصير/g, "عصائر")
-  .replace(/فطير|فطاير/g, "فطائر");
+    .toLowerCase()
+    .trim();
+export const searchTerm = (s) =>
+  norm(s)
+    .replace(/عصاير|عصير/g, "عصائر")
+    .replace(/فطير|فطاير/g, "فطائر");
 export const matchesSearch = (item, query) => {
   const text = searchTerm(item.name + " " + item.category + " " + (item.description || ""));
-  return searchTerm(query).split(/\s+/).filter(Boolean).every((word) => text.includes(word));
+  return searchTerm(query)
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(word));
 };
 export const url = (s) => {
   try {
     let u = new URL(s, location.href);
-    return ["https:", "http:"].includes(u.protocol) ||
-      /^data:image\/(png|jpeg|webp);base64,/.test(s)
-      ? u.href
-      : "";
+    return ["https:", "http:"].includes(u.protocol) || /^data:image\/(png|jpeg|webp);base64,/.test(s) ? u.href : "";
   } catch {
     return "";
   }

@@ -9,7 +9,8 @@ const ROWS = [
 const FRI_FROM = [13, 30];
 
 function time(lang, [h, m]) {
-  const pm = h >= 12, h12 = h % 12 || 12;
+  const pm = h >= 12,
+    h12 = h % 12 || 12;
   const mm = String(m).padStart(2, "0");
   const num = `${h12}:${mm}`;
   if (lang === "en") return `${num} ${pm ? "PM" : "AM"}`;
@@ -25,18 +26,18 @@ export function Hours({ t, lang }) {
           {ROWS.map((r) => (
             <React.Fragment key={r.key}>
               <tr>
-                <th scope="row" rowSpan={2}>{t(r.key)}</th>
+                <th scope="row" rowSpan={2}>
+                  {t(r.key)}
+                </th>
                 <td>{t("hoursDays")}</td>
                 <td>
-                  <bdi>{time(lang, r.from)}</bdi> – <bdi>{time(lang, r.to)}</bdi>{" "}
-                  <small>({t("hoursNext")})</small>
+                  <bdi>{time(lang, r.from)}</bdi> – <bdi>{time(lang, r.to)}</bdi> <small>({t("hoursNext")})</small>
                 </td>
               </tr>
               <tr>
                 <td>{t("hoursFri")}</td>
                 <td>
-                  <bdi>{time(lang, FRI_FROM)}</bdi> – <bdi>{time(lang, r.to)}</bdi>{" "}
-                  <small>({t("hoursNext")})</small>
+                  <bdi>{time(lang, FRI_FROM)}</bdi> – <bdi>{time(lang, r.to)}</bdi> <small>({t("hoursNext")})</small>
                 </td>
               </tr>
             </React.Fragment>

@@ -4,12 +4,10 @@ import { defaults } from "./defaults.js";
 // رسالة الطلب على واتساب تكتب بالعربي في الحالتين، حتى لو الواجهة إنجليزي (قرار محمد 26 نوفمبر 2026).
 // اختيار الشطة يظهر على سطر الصنف: (حار) أو (عادي) للأصناف اللي عليها الاختيار.
 export function orderText(s, customer, lines, total) {
-  const spice = (l) =>
-    l.spice == null ? "" : l.spice ? " (حار)" : " (عادي)";
+  const spice = (l) => (l.spice == null ? "" : l.spice ? " (حار)" : " (عادي)");
   return [
     s.whatsappTitle,
-    "نوع الطلب: " +
-      (customer.type === "dineIn" ? s.dineInLabel : s.deliveryLabel),
+    "نوع الطلب: " + (customer.type === "dineIn" ? s.dineInLabel : s.deliveryLabel),
     s.nameLabel + ": " + customer.name,
     ...(customer.table ? ["ترابيزة: " + customer.table] : [s.addressLabel + ": " + customer.address]),
     s.phoneLabel + ": " + customer.phone,
@@ -18,10 +16,7 @@ export function orderText(s, customer, lines, total) {
       `${n + 1}. ${l.item.name}${l.item.variant ? " (" + l.item.variant + ")" : ""}${spice(l)}`,
       ...(l.half ? [`  نص أول: ${l.half.a} | نص تاني: ${l.half.b}`] : []),
       `الكمية: ${l.qty} × سعر الصنف: ${money(l.item.price)}`,
-      ...l.addons.map(
-        (a) =>
-          `  + ${a.name}: ${l.qty} × ${money(a.price)} = ${money(a.price * l.qty)}`,
-      ),
+      ...l.addons.map((a) => `  + ${a.name}: ${l.qty} × ${money(a.price)} = ${money(a.price * l.qty)}`),
       `سعر الوحدة بالإضافات: ${money(l.unit)} | إجمالي البند: ${money(l.unit * l.qty)}`,
       "",
     ]),
