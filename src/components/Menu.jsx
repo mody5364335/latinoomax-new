@@ -101,6 +101,19 @@ export function Menu({ data }) {
     [open, setOpen] = useState(false),
     [notice, setNotice] = useState(""),
     [error, setError] = useState("");
+  // A notice must never get stuck: it hides itself, a tap dismisses it,
+  // and starting a new order or moving around the menu clears it.
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(""), notice === t("addedToast") ? 2500 : 6000);
+    return () => clearTimeout(id);
+  }, [notice]);
+  useEffect(() => {
+    if (selected || open) setNotice("");
+  }, [selected, open]);
+  useEffect(() => {
+    setNotice("");
+  }, [cat, section]);
   const featureTrack = useRef(null);
   const listAnchor = useRef(null);
   const firstListRender = useRef(true);
@@ -313,7 +326,6 @@ export function Menu({ data }) {
     });
     setSelected(null);
     setNotice(t("addedToast"));
-    setTimeout(() => setNotice(""), 2500);
   }
   function change(key, delta) {
     setCart((c) =>
@@ -737,7 +749,7 @@ export function Menu({ data }) {
         </button>
       )}
       {notice && (
-        <div className="toast" role="status">
+        <div className="toast" role="status" onClick={() => setNotice("")}>
           {notice}
         </div>
       )}
