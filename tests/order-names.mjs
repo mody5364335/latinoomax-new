@@ -15,6 +15,8 @@ for (const it of d.items) {
     if (line !== expect) { bad++; console.log("MISMATCH", it.id, line, "!=", expect); }
   }
   const nm = strip(orderItemName(it));
+  // كل بيتزا لازم اسمها يبدأ بكلمة بيتزا (قاعدة يوسف)، ما عدا عرض 11/11 "1 بيتزا عرض"
+  if ((/بيتزا/.test(nm) || /^بيتزا /.test(it.category)) && !nm.startsWith("بيتزا") && !it.offer) { bad++; console.log("PIZZA NAME", it.id, nm); }
   const menu = it.group ? [it.group, `${it.group} ${it.size}`] : [it.name];
   if (!menu.includes(nm)) { bad++; console.log("NOT MENU NAME", it.id, nm); }
   if (nm !== it.name) changedVsData.push(`${it.id}: ${it.name} -> ${nm}`);

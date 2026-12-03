@@ -32,7 +32,7 @@ import {
   spicyDefault,
 } from "../lib/sections.js";
 import { suggestions, sauceSuggestions } from "../lib/suggestions.js";
-import { internationalPhone, orderText } from "../lib/order.js";
+import { internationalPhone, orderItemName, orderText } from "../lib/order.js";
 import { Greeting } from "./Greeting.jsx";
 import { Photo } from "./Photo.jsx";
 import { Modal } from "./Modal.jsx";
@@ -913,7 +913,7 @@ export function Menu({ data }) {
                 {lines.map((l) => (
                   <div className="cart-line" key={l.key}>
                     <div>
-                      <b>{iName(l.item)}</b>
+                      <b>{isEn ? iName(l.item) : orderItemName(l.item)}</b>
                       {l.spice != null && <p className="muted">{l.spice ? t("spiceHot") : t("spiceNormal")}</p>}
                       {l.half && (
                         <p className="muted">
