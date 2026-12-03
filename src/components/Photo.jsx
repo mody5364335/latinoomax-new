@@ -12,7 +12,7 @@ const phone = () =>
 
 // cache-buster so iOS picks up the new file after a deploy
 const bust = (src) =>
-  src.includes("photos/web/") ? src + (src.includes("?") ? "&" : "?") + "v=v35" : src;
+  src.includes("photos/web/") ? src + (src.includes("?") ? "&" : "?") + "v=v41" : src;
 
 export function Photo({ item, mobile, eager, lowPriority, ...props }) {
   if (!(item?.image && url(item.image))) {

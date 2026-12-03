@@ -209,10 +209,10 @@ html[dir="ltr"] .menu-header>.brand-block>.greeting{direction:ltr}
 picture{display:contents}
 /* v25 (mobile only): the mobile photo copy has the empty backdrop between the logo and the dish trimmed; the box follows the photo's own shape, whole photo visible */
 @media(max-width:700px){
-  .card-photo{aspect-ratio:auto}
-  .card-photo img{display:block;width:100%;height:auto;object-fit:contain;object-position:50% 50%}
-  .card-photo .placeholder{aspect-ratio:3/4}
-  .detail-photo,dialog.detail .detail-photo{aspect-ratio:auto;height:auto;max-height:42dvh;object-fit:contain;object-position:50% 50%}
+  .card-photo{aspect-ratio:9/10}
+  .card-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0%}
+  .card-photo .placeholder{aspect-ratio:9/10}
+  .detail-photo,dialog.detail .detail-photo{aspect-ratio:9/10;height:auto;max-height:none;object-fit:cover;object-position:50% 50%}
 }
 
 /* ===== v28 (Yousef's Dec 1 review) ===== */
