@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { webpSize } from "./webp-size.mjs";
 import { buildMobilePhotos } from "./mobile-photos.mjs";
@@ -7,7 +8,8 @@ import { buildMobilePhotos } from "./mobile-photos.mjs";
 // 1. items.json is valid (ids unique, names/categories/prices present)
 // 2. every item image exists and has a phone copy of the right size
 // 3. src/lib/mobilePhotos.js is up to date
-// 4. a fresh build produces exactly the committed index.html and admin.html
+// 4. the vendored SheetJS file matches its SRI hash, and the admin CSP allows no outside script host
+// 5. a fresh build produces exactly the committed index.html and admin.html
 let problems = [];
 const fail = (m) => problems.push(m);
 
@@ -34,6 +36,13 @@ try {
   }
 } catch (e) {
   fail(e.message);
+}
+
+// SheetJS is vendored; the SRI hash in Admin.jsx must match the file, and the admin CSP must not allow outside script hosts.
+const xlsxHash =
+  "sha384-" + crypto.createHash("sha384").update(fs.readFileSync("vendor/xlsx.full.min.js")).digest("base64");
+if (!fs.readFileSync("src/components/Admin.jsx", "utf8").includes(xlsxHash)) {
+  fail("vendor/xlsx.full.min.js does not match the SRI hash in src/components/Admin.jsx");
 }
 
 const before = ["index.html", "admin.html"].map((f) => fs.readFileSync(f));

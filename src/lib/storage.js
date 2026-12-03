@@ -1,4 +1,5 @@
 export const DRAFT = "latino-draft-v1";
+export const DRAFT_BASE = "latino-draft-base-v1";
 export const LOCK = "latino-editor-lock-v1";
 export const CART = "latino-react-cart-v2";
 export const read = (k, d) => {

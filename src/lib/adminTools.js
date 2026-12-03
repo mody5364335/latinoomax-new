@@ -38,7 +38,25 @@ export function forgetToken() {
 }
 // Publishes items.json straight to the repo (GitHub Pages then serves it).
 // The token is typed once per browser tab and kept only in that tab.
-export async function publish(body) {
+// Git blob sha1 of the items.json the site serves right now. It is the same id GitHub reports for the file,
+// so a draft can remember which published version it started from.
+export async function fetchPublishedSha() {
+  let r = await fetch("./items.json", { cache: "no-store" });
+  if (!r.ok) throw Error("تعذر قراءة المنيو المنشور");
+  let bytes = new Uint8Array(await r.arrayBuffer());
+  let head = new TextEncoder().encode("blob " + bytes.length + "\0");
+  let all = new Uint8Array(head.length + bytes.length);
+  all.set(head);
+  all.set(bytes, head.length);
+  let d = await crypto.subtle.digest("SHA-1", all);
+  return Array.from(new Uint8Array(d))
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
+}
+// baseSha: the published version the draft started from. If the repo file has moved since, publishing is
+// refused (it would overwrite newer edits). Without a baseSha (old draft) the user must confirm explicitly.
+// Returns the sha of the newly published file.
+export async function publish(body, baseSha) {
   let token = jar().getItem(GH_TOKEN);
   if (!token) {
     token = (prompt("GitHub token (بيتحفظ في التاب ده بس)") || "").trim();
@@ -53,6 +71,17 @@ export async function publish(body) {
   }
   if (!r.ok) throw Error("تعذر قراءة الملف الحالي من GitHub");
   let sha = (await r.json()).sha;
+  if (baseSha && baseSha !== sha) {
+    throw Error(
+      "الموقع اتعدل بعد ما بدأت المسودة دي، والنشر هيمسح التعديل الأحدث. صدّر المسودة (تصدير items.json)، بعدين اضغط استرجاع المنشور وأعد تعديلاتك."
+    );
+  }
+  if (
+    !baseSha &&
+    !confirm("المسودة دي قديمة ومش قادر أتأكد إن الموقع ماتعدلش بعدها. النشر ممكن يمسح تعديل أحدث. تكمل؟")
+  ) {
+    throw Error("اتلغى النشر");
+  }
   let bytes = new TextEncoder().encode(body),
     bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -65,5 +94,5 @@ export async function publish(body) {
   try {
     jar().setItem(GH_TOKEN, token);
   } catch {}
-  return true;
+  return (await r.json()).content.sha;
 }

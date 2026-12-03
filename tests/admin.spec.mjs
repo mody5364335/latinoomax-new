@@ -1,0 +1,112 @@
+import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import crypto from "node:crypto";
+import { createRequire } from "node:module";
+
+const XLSX = createRequire(import.meta.url)("../vendor/xlsx.full.min.js");
+const itemsBytes = fs.readFileSync("items.json");
+const blobSha = (b) =>
+  crypto
+    .createHash("sha1")
+    .update("blob " + b.length + "\0")
+    .update(b)
+    .digest("hex");
+const SERVED_SHA = blobSha(itemsBytes);
+
+// Opens the admin page, creates the local login, and records CSP violations and page errors.
+async function openAdmin(page, problems) {
+  page.on("pageerror", (e) => problems.push("pageerror: " + e.message));
+  page.on("console", (m) => {
+    if (/Content Security Policy|violates/i.test(m.text())) problems.push("csp: " + m.text());
+  });
+  page.on("dialog", (d) => (d.type() === "prompt" ? d.accept("ghp_test_token") : d.accept()));
+  await page.goto("/admin.html");
+  await page.fill("input[name=username]", "tester");
+  await page.fill("input[name=password]", "correct horse battery");
+  await page.locator("form.login button.primary").click();
+  await expect(page.getByRole("button", { name: "نشر على الموقع" })).toBeVisible();
+}
+
+// Fake GitHub API: GET returns `remoteSha`, PUT records the request body.
+async function mockGithub(page, remoteSha, puts) {
+  await page.route("https://api.github.com/**", async (route) => {
+    const req = route.request();
+    if (req.method() === "PUT") {
+      puts.push(JSON.parse(req.postData()));
+      return route.fulfill({ json: { content: { sha: "newsha000" } } });
+    }
+    return route.fulfill({ json: { sha: remoteSha } });
+  });
+}
+
+// Imports an Excel file that changes the price of the first item, using the real upload input.
+async function importExcel(page, tmp) {
+  const items = JSON.parse(itemsBytes).items;
+  const rows = items.map((i) => ({
+    Section: i.section,
+    Category: i.category,
+    Item: i.name,
+    Description: i.description,
+    "Size/Variant": i.variant,
+    Group: i.group || "",
+    Size: i.size || "",
+    Price: i.id === items[0].id ? 4321 : i.price,
+    ID: i.id,
+    Image: i.image,
+    Priority: i.priority,
+    Available: i.available,
+    Offer: i.offer,
+    "Addon IDs": (i.addonIds || []).join(","),
+  }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Menu");
+  fs.mkdirSync(tmp, { recursive: true });
+  const file = tmp + "/import.xlsx";
+  fs.writeFileSync(file, XLSX.write(wb, { type: "buffer", bookType: "xlsx" }));
+  await page.locator("input[type=file]").setInputFiles(file);
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("latino-draft-v1") || "null")?.items[0].price))
+    .toBe(4321);
+}
+
+test("admin: Excel import works, draft remembers its base, publish sends the matching sha", async ({ page }, info) => {
+  const problems = [],
+    puts = [];
+  await openAdmin(page, problems);
+  await mockGithub(page, SERVED_SHA, puts);
+  await importExcel(page, info.outputDir);
+  // the base sha is the blob sha of the served items.json
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("latino-draft-base-v1") || "null")?.sha))
+    .toBe(SERVED_SHA);
+  await page.getByRole("button", { name: "نشر على الموقع" }).click();
+  await expect(page.getByText("اتنشر.")).toBeVisible();
+  expect(puts).toHaveLength(1);
+  expect(puts[0].sha).toBe(SERVED_SHA);
+  expect(JSON.parse(Buffer.from(puts[0].content, "base64").toString()).items[0].price).toBe(4321);
+  // after publishing, the base moves to the new file
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("latino-draft-base-v1")).sha)).toBe("newsha000");
+  expect(problems).toEqual([]);
+});
+
+test("admin: publish is refused when the site changed after the draft was started", async ({ page }, info) => {
+  const problems = [],
+    puts = [];
+  await openAdmin(page, problems);
+  await mockGithub(page, "someone-else-published-0000000000000000", puts);
+  await importExcel(page, info.outputDir);
+  await expect.poll(() => page.evaluate(() => !!localStorage.getItem("latino-draft-base-v1"))).toBe(true);
+  await page.getByRole("button", { name: "نشر على الموقع" }).click();
+  await expect(page.getByText("الموقع اتعدل بعد ما بدأت المسودة")).toBeVisible();
+  expect(puts).toHaveLength(0);
+  expect(problems).toEqual([]);
+});
+
+test("menu page loads under its CSP with no errors", async ({ page }) => {
+  const problems = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => /Content Security Policy/i.test(m.text()) && problems.push(m.text()));
+  await page.goto("/index.html");
+  await expect(page.locator(".card, article").first()).toBeVisible();
+  expect(problems).toEqual([]);
+});

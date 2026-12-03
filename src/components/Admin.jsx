@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { DRAFT, LOCK, read, store } from "../lib/storage.js";
+import { DRAFT, DRAFT_BASE, LOCK, read, store } from "../lib/storage.js";
 import { money, norm, url } from "../lib/format.js";
 import { defaults } from "../lib/defaults.js";
 import { sectionOf } from "../lib/sections.js";
 import { valid } from "../lib/data.js";
-import { download, hash, publish, forgetToken } from "../lib/adminTools.js";
+import { download, hash, publish, forgetToken, fetchPublishedSha } from "../lib/adminTools.js";
 import { Photo } from "./Photo.jsx";
 import { Modal } from "./Modal.jsx";
 import { Settings } from "./Settings.jsx";
@@ -36,9 +36,17 @@ export function Admin({ published }) {
           .includes(q)
     )
     .sort((a, b) => a.priority - b.priority);
+  // The published version a draft started from. Kept next to the draft so publish can tell if the site moved on.
+  const baseSha = () => read(DRAFT_BASE, null)?.sha || "";
   function update(d) {
     try {
+      const fresh = localStorage.getItem(DRAFT) === null;
       store(DRAFT, d);
+      if (fresh) {
+        fetchPublishedSha()
+          .then((sha) => store(DRAFT_BASE, { sha }))
+          .catch(() => {});
+      }
       setData(d);
       setMessage('اتحفظ كمسودة. دوس "نشر على الموقع" عشان ينزل للزباين.');
       return true;
@@ -73,10 +81,10 @@ export function Admin({ published }) {
     if (!window.XLSX) {
       await new Promise((res, rej) => {
         let sc = document.createElement("script");
-        sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-        // نفس نسخة 0.18.5 بالظبط: لو الملف اتغير على الـ CDN المتصفح يرفضه.
-        sc.integrity = "sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw";
-        sc.crossOrigin = "anonymous";
+        // SheetJS 0.20.3 (vendor/xlsx.full.min.js, from cdn.sheetjs.com). Served from the site itself, with an SRI
+        // hash: if the file ever changes the browser refuses it. Update both together (see README).
+        sc.src = "./vendor/xlsx.full.min.js";
+        sc.integrity = "sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT";
         sc.onload = res;
         sc.onerror = () => rej(Error("تعذر تحميل أدوات Excel. استخدم JSON أو حاول لاحقاً."));
         document.head.append(sc);
@@ -321,7 +329,7 @@ export function Admin({ published }) {
                   if (!confirm("تنشر التعديلات على الموقع للزباين دلوقتي؟")) return;
                   try {
                     setMessage("جاري النشر...");
-                    await publish(JSON.stringify(data, null, 2));
+                    store(DRAFT_BASE, { sha: await publish(JSON.stringify(data, null, 2), baseSha()) });
                     setErr("");
                     setMessage("اتنشر. التعديل بيظهر على الموقع خلال دقيقة تقريباً.");
                   } catch (e) {
@@ -357,7 +365,11 @@ export function Admin({ published }) {
               <button
                 className="secondary"
                 onClick={() => {
-                  if (confirm("استرجاع النسخة المنشورة وإلغاء المسودة؟")) update(structuredClone(published));
+                  if (confirm("استرجاع النسخة المنشورة وإلغاء المسودة؟")) {
+                    localStorage.removeItem(DRAFT_BASE);
+                    localStorage.removeItem(DRAFT);
+                    update(structuredClone(published));
+                  }
                 }}
               >
                 استرجاع المنشور

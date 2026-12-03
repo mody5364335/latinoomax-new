@@ -8,22 +8,34 @@ import { transform } from "esbuild";
 
 async function inlineHtml(file, css) {
   let html = fs.readFileSync(file, "utf8");
-  let script = html.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1];
-  let { code } = await transform(script, { minify: true, charset: "utf8", lineLimit: 500 });
-  return html
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/, () => '<script type="module">\n' + code + "\n</script>")
-    .replace(/<style[^>]*>[\s\S]*?<\/style>/, () => "<style>\n" + css + "\n</style>");
+  if (/<script[^>]*\ssrc=/i.test(html))
+    throw Error(file + ": unexpected external <script src>; the page must be one inline script");
+  let styles = html.match(/<style[^>]*>[\s\S]*?<\/style>/g) || [];
+  if (styles.length !== 1) throw Error(file + ": expected exactly one <style>, found " + styles.length);
+  let scripts = html.match(/<script[^>]*>[\s\S]*?<\/script>/g) || [];
+  if (!scripts.length) throw Error(file + ": no inline <script> found");
+  // every inline script is minified and rewritten as a plain module script
+  for (let tag of scripts) {
+    let { code } = await transform(tag.replace(/^<script[^>]*>|<\/script>$/g, ""), {
+      minify: true,
+      charset: "utf8",
+      lineLimit: 500,
+    });
+    html = html.replace(tag, () => '<script type="module">\n' + code + "\n</script>");
+  }
+  return html.replace(styles[0], () => "<style>\n" + css + "\n</style>");
 }
 
 function withCsp(html, { scriptSrc, connectSrc }) {
   // الهاش بيتحسب على نص السكريبت زي ما هو في الصفحة (بالنيو لاين اللي حواليه)،
-  // لأن المتصفح بيحسب الـ textContent كامل.
-  let m = html.match(/<script type="module">([\s\S]*?)<\/script>/);
-  if (!m) throw Error("inline script not found");
-  let hash = "sha256-" + crypto.createHash("sha256").update(m[1], "utf8").digest("base64");
+  // لأن المتصفح بيحسب الـ textContent كامل. كل سكريبت مضمّن ليه هاش.
+  let hashes = [...html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].map(
+    (m) => "'sha256-" + crypto.createHash("sha256").update(m[1], "utf8").digest("base64") + "'"
+  );
+  if (!hashes.length) throw Error("inline script not found");
   let policy = [
     "default-src 'self'",
-    `script-src '${hash}' ${scriptSrc}`.trim(),
+    `script-src ${hashes.join(" ")} ${scriptSrc}`.trim(),
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
     "img-src 'self' data: https:",
@@ -34,10 +46,15 @@ function withCsp(html, { scriptSrc, connectSrc }) {
     "object-src 'none'",
     "frame-src 'none'",
   ].join("; ");
-  return html.replace(
+  let out = html.replace(
     '<meta charset="UTF-8"/>',
     `<meta charset="UTF-8"/><meta http-equiv="Content-Security-Policy" content="${policy}"/>`
   );
+  // If the meta tag in the page ever changes, fail the build instead of shipping a page with no CSP.
+  if (out === html || !out.includes("Content-Security-Policy")) {
+    throw Error('CSP was not added: <meta charset="UTF-8"/> not found in the page');
+  }
+  return out;
 }
 
 let css = fs.readFileSync("src/styles/style.css", "utf8");
@@ -49,7 +66,7 @@ let menu = withCsp(await inlineHtml("dist/menu/src/app.html", css), {
 fs.writeFileSync("index.html", menu);
 
 let admin = withCsp(await inlineHtml("dist/admin/src/admin.html", css), {
-  scriptSrc: "https://cdn.jsdelivr.net",
+  scriptSrc: "'self'",
   connectSrc: "https://api.github.com",
 });
 fs.writeFileSync("admin.html", admin);

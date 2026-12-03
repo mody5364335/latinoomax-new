@@ -119,3 +119,15 @@ npm run lint      # prettier
 ```
 
 `src/lib/mobilePhotos.js` is generated from `items.json` and `photos/web/m/`. The build fails if an item photo has no phone copy. The photo cache-buster is `PHOTO_VERSION` in `src/lib/version.js`; bump it when photo files change under the same name.
+
+## Excel library (admin page)
+
+The admin page loads SheetJS 0.20.3 from `vendor/xlsx.full.min.js` (downloaded from cdn.sheetjs.com, which is where SheetJS publishes; the old npm copy 0.18.5 has known vulnerabilities). It is served from the site itself and pinned with an SRI hash in `src/components/Admin.jsx`, so the admin CSP allows only `'self'` plus the page hash for scripts. To update: replace the file, put the new `sha384` in `Admin.jsx`, run `npm run release`. `npm run check` fails if the two disagree.
+
+## Publishing from the admin page
+
+A draft remembers the published `items.json` it started from. If the site has changed since, publishing is refused instead of overwriting the newer edits: export the draft, press "restore published", and redo the edits.
+
+## Tests
+
+`npm test` runs browser tests (admin login, Excel import, publish and the stale-draft refusal, CSP clean on both pages). Set `CHROME_PATH` to use an installed Chrome instead of `npx playwright install chromium`.
