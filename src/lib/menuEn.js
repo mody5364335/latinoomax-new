@@ -375,7 +375,7 @@ export const menuEn = {
 "تونة البيتزا كبير": "Tuna Pizza (Large)",
 "بيتزا جمبري رانش كبير": "Shrimp Ranch Pizza (Large)",
 "بيتزا لاتينو سوبريم كبير": "Latino Supreme Pizza (Large)",
-"زنجر تشيلي البيتزا كبير": "Zinger Chili Pizza (Large)",
+"زنجر شيلي البيتزا كبير": "Zinger Chili Pizza (Large)",
 "سى فوود البيتزا": "Seafood Pizza (Large)",
 "شيش طاووق بيتزا كبير": "Shish Tawook Pizza (Large)",
 "شاورما لحم البيتزا كبير": "Beef Shawarma Pizza (Large)",

@@ -71,7 +71,7 @@ export const hasSpice = (item) => sectionOf(item) === "main" && !noSpiceCategori
 const spicyNames = new Set([
   "تشيلى برجر",
   "زنجر شيلي البيتزا وسط",
-  "زنجر تشيلي البيتزا كبير",
+  "زنجر شيلي البيتزا كبير",
   "لاتينو تشيلي فرايز ماكس",
   "موتزاريلا ستيكس هالبينو",
   "هالبينو فريش",
