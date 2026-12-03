@@ -3,8 +3,18 @@ import { url } from "../lib/format.js";
 import { mobilePhotos } from "../lib/mobilePhotos.js";
 
 // mobile = true: on phones (max-width 700px) card and dialog photos use the tighter-framed copy in photos/web/m/.
-// Desktop keeps the original photo. Images not listed in mobilePhotos (e.g. new admin uploads) are used as they are.
-export function Photo({ item, mobile, ...props }) {
+// The copy is picked in JS (matchMedia) instead of <picture><source>, because iOS Safari loaded the desktop
+// source in some cases and showed blank photos.
+const phone = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(max-width:700px)").matches;
+
+// cache-buster so iOS picks up the new file after a deploy
+const bust = (src) =>
+  src.includes("photos/web/") ? src + (src.includes("?") ? "&" : "?") + "v=v35" : src;
+
+export function Photo({ item, mobile, eager, lowPriority, ...props }) {
   if (!(item?.image && url(item.image))) {
     return (
       <div className="placeholder">
@@ -13,25 +23,23 @@ export function Photo({ item, mobile, ...props }) {
     );
   }
   const size = mobile && mobilePhotos[item.image];
-  const img = (
+  const m = size ? item.image.replace("photos/web/", "photos/web/m/") : null;
+  const useMobile = m && phone();
+  return (
     <img
-      src={url(item.image)}
+      src={bust(url(useMobile ? m : item.image))}
       alt={item.name}
-      loading="lazy"
+      loading={eager ? "eager" : "lazy"}
       decoding="async"
+      fetchpriority={eager ? "high" : lowPriority ? "low" : undefined}
       {...(size ? { width: size[0], height: size[1] } : {})}
       onError={(e) => {
-        e.currentTarget.style.visibility = "hidden";
+        if (useMobile && !e.currentTarget.dataset.fellBack) {
+          e.currentTarget.dataset.fellBack = "1";
+          e.currentTarget.src = bust(url(item.image));
+        }
       }}
       {...props}
     />
-  );
-  if (!size) return img;
-  const m = item.image.replace("photos/web/", "photos/web/m/");
-  return (
-    <picture>
-      <source media="(max-width:700px)" srcSet={url(m)} />
-      {img}
-    </picture>
   );
 }

@@ -359,13 +359,16 @@ export function Menu({ data }) {
               </div>
             </div>
             <div className="feature-track" ref={featureTrack} onScroll={syncOffer}>
-              {featured.map((i) => (
+              {featured.map((i, index) => {
+                const n = featured.length;
+                const dist = Math.min((index - offerIndex + n) % n, (offerIndex - index + n) % n);
+                return (
                 <button
                   className="feature-card"
                   key={i.id}
                   onClick={() => details(i)}
                 >
-                  <Photo item={i} />
+                  {dist <= 2 ? <Photo item={i} mobile lowPriority /> : <div className="placeholder">L<span>✳</span></div>}
                   <span className="feature-copy">
                     <small>
                       {isEn ? (i.offer ? t("offerBadge") : t("fromMenu")) : (i.featuredBadge || (i.offer ? t("offerBadge") : t("fromMenu")))}
@@ -376,7 +379,8 @@ export function Menu({ data }) {
                     </span>
                   </span>
                 </button>
-              ))}
+                );
+              })}
             </div>
             <div className="offer-pagination" aria-label={t("offerPos")}>
               <div className="offer-bars">{featured.map((item,index) => <button key={item.id} className={offerIndex === index ? "current" : ""} aria-label={t("offerN", {i: index+1, n: featured.length})} aria-current={offerIndex === index ? "true" : undefined} onClick={() => goOffer(index)} />)}</div>
@@ -396,7 +400,7 @@ export function Menu({ data }) {
             </div>
           </div>
           <div className="hero-photo">
-            <Photo item={hero} />
+            <Photo item={hero} eager />
             <span className="stamp">
               LATINOO
               <br />
