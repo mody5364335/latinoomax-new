@@ -277,3 +277,7 @@ footer{margin-top:40px;padding:26px 28px 70px}
 }
 /* v28: side arrows are desktop-only; phones swipe (dots still show position) */
 @media(max-width:700px){.offer-arrow{display:none}}
+
+/* Contact numbers: the landline row is plain text only (no call link, no WhatsApp button) */
+.branch-plain{align-items:center;justify-content:center;min-height:54px}
+.branch-number{font-size:18px;color:var(--muted);letter-spacing:.5px}

@@ -3,7 +3,7 @@ import { brandLogo } from "../assets/brandLogo.js";
 import { bullMark } from "../assets/bullMark.js";
 import { qodraLockup } from "../assets/qodraLockup.js";
 import { CART, ORDER_BACKUP, read, store } from "../lib/storage.js";
-import { defaults } from "../lib/defaults.js";
+import { defaults, plainPhoneNumbers } from "../lib/defaults.js";
 import { matchesSearch } from "../lib/format.js";
 import {
   matchesEn,
@@ -86,6 +86,8 @@ export function Menu({ data }) {
   const isDefaultBranch = (b) => b.name === defaults.branches[0].name;
   const bName = (b) => (isEn && isDefaultBranch(b) ? enBranch.name : b.name);
   const bAddr = (b) => (isEn && isDefaultBranch(b) ? enBranch.address : b.address);
+  // أرقام أرضية: تتعرض كنص عادي بس، من غير لينك اتصال ولا واتساب.
+  const isPlainPhone = (phone) => plainPhoneNumbers.includes(String(phone || "").replace(/[^0-9]/g, ""));
   const iName = (i) => locName(lang, i);
   const iDesc = (i) => locDesc(lang, i.description);
   const [query, setQuery] = useState(""),
@@ -674,27 +676,35 @@ export function Menu({ data }) {
                     </p>
                   )}
                   <div className="branch-phones">
-                    {(b.phones || [b.phone]).filter(Boolean).map((phone, n) => (
-                      <div className="branch-actions" key={n}>
-                        <a
-                          className="branch-call"
-                          href={"tel:" + phone.replace(/[^+0-9]/g, "")}
-                          aria-label={t("callX", { x: bName(b), n: n + 1 })}
-                        >
-                          <Icon type="phone" />
-                          <b dir="ltr">{phone}</b>
-                        </a>
-                        <a
-                          className="branch-whatsapp"
-                          href={"https://wa.me/" + internationalPhone(phone)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={t("waX", { x: bName(b), n: n + 1 })}
-                        >
-                          <Icon type="chat" />
-                        </a>
-                      </div>
-                    ))}
+                    {(b.phones || [b.phone]).filter(Boolean).map((phone, n) =>
+                      isPlainPhone(phone) ? (
+                        <div className="branch-actions branch-plain" key={n}>
+                          <span className="branch-number" dir="ltr">
+                            {phone}
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="branch-actions" key={n}>
+                          <a
+                            className="branch-call"
+                            href={"tel:" + phone.replace(/[^+0-9]/g, "")}
+                            aria-label={t("callX", { x: bName(b), n: n + 1 })}
+                          >
+                            <Icon type="phone" />
+                            <b dir="ltr">{phone}</b>
+                          </a>
+                          <a
+                            className="branch-whatsapp"
+                            href={"https://wa.me/" + internationalPhone(phone)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={t("waX", { x: bName(b), n: n + 1 })}
+                          >
+                            <Icon type="chat" />
+                          </a>
+                        </div>
+                      )
+                    )}
                   </div>
                 </article>
               ))}

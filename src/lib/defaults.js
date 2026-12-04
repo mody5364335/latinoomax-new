@@ -1,3 +1,6 @@
+// أرقام تظهر في كارت التواصل كنص عادي بس: بدون رابط اتصال وبدون واتساب (أرقام أرضية).
+export const plainPhoneNumbers = ["0553967280"];
+
 export const defaults = {
   brand: "LATINOO MAX",
   orderPhone: "201040580225",
@@ -26,7 +29,7 @@ export const defaults = {
     {
       name: "لاتينو ماكس | LatinooMax",
       address: "فاقوس شارع العدوي لاتينو ماكس",
-      phones: ["01040580225", "01040580225", "01040580225"],
+      phones: ["01068189818", "01000241182", "0553967280"],
     },
   ],
 };
