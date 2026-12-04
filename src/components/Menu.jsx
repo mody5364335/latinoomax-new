@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef, useMemo } from "react";
 import { brandLogo } from "../assets/brandLogo.js";
 import { bullMark } from "../assets/bullMark.js";
 import { qodraLockup } from "../assets/qodraLockup.js";
-import { CART, read, store } from "../lib/storage.js";
+import { CART, ORDER_BACKUP, read, store } from "../lib/storage.js";
 import { defaults } from "../lib/defaults.js";
 import { matchesSearch } from "../lib/format.js";
 import {
@@ -98,6 +98,7 @@ export function Menu({ data }) {
     [half, setHalf] = useState({ a: "", b: "" }),
     [halfTry, setHalfTry] = useState(false),
     [cart, setCart] = useState(() => read(CART, [])),
+    [orderBackup, setOrderBackup] = useState(() => read(ORDER_BACKUP, null)),
     [open, setOpen] = useState(false),
     [notice, setNotice] = useState(""),
     [error, setError] = useState("");
@@ -355,22 +356,28 @@ export function Menu({ data }) {
     }
     // الرسالة تتكتب بالعربي دايماً (قرار محمد): نستخدم إعدادات المنيو الأصلية مش ترجمات الواجهة
     const text = orderText(base, { ...customer, table }, lines, total);
-    // Clear on a valid order tap, independently of the WhatsApp popup result.
+    // واتساب بيفتح في نفس التاب، فمفيش نوافذ منبثقة ولا إذن متصفح خالص. لو الفتح نفسه فشل
+    // (حالة نادرة) السلة والبيانات بتفضل زي ما هي. لما يفتح، السلة بتتفضى وبيتحفظ نسخة من
+    // الطلب في المتصفح (زرار "استرجاع آخر طلب") عشان لو العميل رجع من غير ما يبعت يرجع طلبه بضغطة.
+    try {
+      window.location.assign("https://wa.me/" + s.orderPhone + "?text=" + encodeURIComponent(text));
+    } catch {
+      setError(t("waFail"));
+      return;
+    }
     if (s.clearCart) {
+      const backup = { at: Date.now(), lines: cart };
+      try {
+        store(ORDER_BACKUP, backup);
+      } catch {}
+      setOrderBackup(backup);
       setCart([]);
       try {
         localStorage.removeItem(CART);
       } catch {}
+      setCustomer((c) => ({ ...c, notes: "" }));
     }
     setOpen(false);
-    setCustomer((c) => ({ ...c, notes: "" }));
-    try {
-      let win = window.open("https://wa.me/" + s.orderPhone + "?text=" + encodeURIComponent(text), "_blank");
-      if (win) win.opener = null;
-      setNotice(win ? t("waReady") : t("waBlocked"));
-    } catch {
-      setNotice(t("waFail"));
-    }
   }
   const hero =
     items.find((i) => i.available && /بيتزا/.test(i.category) && i.image) || items.find((i) => i.available && i.image);
@@ -949,7 +956,8 @@ export function Menu({ data }) {
                 <span>{t("itemsTotal")}</span>
                 <b>{money(total)}</b>
               </div>
-              <p className="notice">{s.deliveryDisclaimer}</p>
+              {/* تنبيه رسوم التوصيل ملوش لازمة في طلب ترابيزة (صالة)؛ بيفضل ظاهر للدليفري والتيك أواي */}
+              {!table && <p className="notice">{s.deliveryDisclaimer}</p>}
               <form onSubmit={checkout}>
                 <h3>{t("orderDetails")}</h3>
                 <div className="order-types">
@@ -1033,6 +1041,22 @@ export function Menu({ data }) {
               <button className="primary" onClick={() => setOpen(false)}>
                 {t("backMenu")}
               </button>
+              {orderBackup?.lines?.length > 0 && (
+                <button
+                  className="secondary"
+                  style={{ marginInlineStart: 10 }}
+                  onClick={() => {
+                    setCart(orderBackup.lines);
+                    setOrderBackup(null);
+                    try {
+                      localStorage.removeItem(ORDER_BACKUP);
+                    } catch {}
+                    setNotice(t("orderRestored"));
+                  }}
+                >
+                  {t("restoreOrder")}
+                </button>
+              )}
             </div>
           )}
         </Modal>

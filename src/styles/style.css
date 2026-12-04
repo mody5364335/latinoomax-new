@@ -224,7 +224,7 @@ html{scroll-behavior:smooth}
 .offer-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:34px;height:34px;background:#231710f2;box-shadow:0 4px 14px #000a}
 .offer-arrow.offer-prev{inset-inline-start:10px}
 .offer-arrow.offer-next{inset-inline-end:10px}
-.feature-track{scrollbar-width:none;margin:-12px -4px 0;padding:12px 4px 30px}
+.feature-track{scrollbar-width:none;margin:-12px -4px 0;padding:12px 0 30px}
 .feature-track::-webkit-scrollbar{display:none}
 /* the photo reaches further under a deeper fade, so no hard cut line */
 .feature-card>img,.feature-card>.placeholder{width:calc(var(--panel)*.72)!important}

@@ -29,7 +29,7 @@ export function Settings({ s, onClose, onSave }) {
     ["addressRequired", "العنوان مطلوب"],
     ["phoneRequired", "الهاتف مطلوب"],
     ["notesEnabled", "إظهار الملاحظات"],
-    ["clearCart", "تفريغ السلة بمجرد الضغط على متابعة الطلب"],
+    ["clearCart", "تفريغ السلة بعد فتح واتساب (مع حفظ نسخة للاسترجاع)"],
     ["contactsEnabled", "إظهار قسم الفروع والتواصل"],
   ];
   return (

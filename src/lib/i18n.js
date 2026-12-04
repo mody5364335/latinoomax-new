@@ -95,8 +95,8 @@ const UI = {
     "We'll open WhatsApp with a ready message. You must tap send there.",
   ],
   clearNote: [
-    "السلة هتفضى بمجرد الضغط على متابعة، حتى لو واتساب ما فتحش. ده مش تأكيد استلام الطلب.",
-    "The cart is emptied as soon as you tap continue, even if WhatsApp does not open. This is not an order confirmation.",
+    "السلة بتتفضى بعد ما واتساب يفتح بس، ونسخة من الطلب بتفضل محفوظة عندك تقدر ترجعها. ده مش تأكيد استلام الطلب.",
+    "The cart empties only after WhatsApp opens, and a copy of the order stays saved on your device so you can restore it. This is not an order confirmation.",
   ],
   continueWa: ["متابعة على واتساب", "Continue on WhatsApp"],
   emptyCart: ["سلتك فاضية", "Your cart is empty"],
@@ -108,18 +108,12 @@ const UI = {
   errPhone: ["اكتب رقم هاتف صحيح من 8 إلى 15 رقم", "Enter a valid phone number, 8 to 15 digits"],
   errRecv: ["استقبال الطلبات غير متاح. راجع المطعم.", "Orders are not being received. Please contact the restaurant."],
   errStore: ["تعذر حفظ السلة في المتصفح", "Could not save the cart in the browser"],
-  waReady: [
-    "رسالتك جاهزة في واتساب. اضغط إرسال هناك لتأكيد الطلب.",
-    "Your message is ready in WhatsApp. Tap send there to confirm the order.",
-  ],
-  waBlocked: [
-    "المتصفح منع فتح واتساب. السلة اتفضت؛ اسمح بالنوافذ المنبثقة قبل طلب جديد.",
-    "The browser blocked WhatsApp. The cart was emptied; allow pop-ups before a new order.",
-  ],
   waFail: [
-    "تعذر فتح واتساب. السلة اتفضت؛ راجع إعدادات المتصفح قبل طلب جديد.",
-    "Could not open WhatsApp. The cart was emptied; check browser settings before a new order.",
+    "تعذر فتح واتساب. سلتك زي ما هي؛ راجع إعدادات المتصفح واضغط متابعة تاني.",
+    "Could not open WhatsApp. Your cart is unchanged; check browser settings and tap continue again.",
   ],
+  restoreOrder: ["استرجاع آخر طلب", "Restore last order"],
+  orderRestored: ["آخر طلب اترجع لسلتك ✓", "Last order restored to your cart ✓"],
   contactsEyebrow: ["LATINOO MAX · GET IN TOUCH", "LATINOO MAX · GET IN TOUCH"],
   callX: ["اتصل بـ {x} {n}", "Call {x} {n}"],
   waX: ["واتساب {x} {n}", "WhatsApp {x} {n}"],
