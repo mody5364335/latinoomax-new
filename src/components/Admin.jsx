@@ -8,6 +8,7 @@ import { download, hash, publish, forgetToken, fetchPublishedSha } from "../lib/
 import { Photo } from "./Photo.jsx";
 import { Modal } from "./Modal.jsx";
 import { Settings } from "./Settings.jsx";
+import { normalizeSettings } from "../lib/settings.js";
 
 export function Admin({ published }) {
   let [unlocked, setUnlocked] = useState(false),
@@ -592,7 +593,7 @@ export function Admin({ published }) {
             s={s}
             onClose={() => setSettings(false)}
             onSave={(v) => {
-              if (update({ ...data, settings: v })) setSettings(false);
+              if (update({ ...data, settings: normalizeSettings(v) })) setSettings(false);
             }}
           />
         )}

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { internationalPhone } from "../lib/order.js";
+import { branchPhones, checkSettings, normalizeSettings } from "../lib/settings.js";
 import { Modal } from "./Modal.jsx";
 
 export function Settings({ s, onClose, onSave }) {
@@ -11,7 +11,7 @@ export function Settings({ s, onClose, onSave }) {
     ["heroText", "نص الواجهة"],
     ["featuredTitle", "عنوان قسم البطاقات المميزة"],
     ["contactsTitle", "عنوان قسم التواصل والفروع"],
-    ["orderPhone", "رقم استقبال واتساب بصيغة دولية بدون +"],
+    ["orderPhone", "رقم استقبال واتساب (01012345678 أو 201012345678)"],
     ["deliveryLabel", "اسم خيار الديلفري"],
     ["dineInLabel", "اسم خيار الصالة"],
     ["nameLabel", "عنوان خانة الاسم"],
@@ -37,25 +37,12 @@ export function Settings({ s, onClose, onSave }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!/^\d{10,15}$/.test(v.orderPhone)) {
-            setErr("رقم واتساب لازم يكون دولي، أرقام فقط");
+          const problem = checkSettings(v);
+          if (problem) {
+            setErr(problem);
             return;
           }
-          if (
-            !Array.isArray(v.branches) ||
-            v.branches.some(
-              (b) =>
-                !b.name?.trim() ||
-                !(b.phones || [b.phone]).length ||
-                (b.phones || [b.phone]).some(
-                  (phone) => !/^\+?[\d\s()-]{8,22}$/.test(phone || "") || !/^\d{10,15}$/.test(internationalPhone(phone))
-                )
-            )
-          ) {
-            setErr("راجع اسم الفرع وأرقام الهاتف، وافصل الأرقام بفاصلة إنجليزية.");
-            return;
-          }
-          onSave(v);
+          onSave(normalizeSettings(v));
         }}
       >
         {texts.map(([key, label]) => (
@@ -89,11 +76,7 @@ export function Settings({ s, onClose, onSave }) {
                   {label}
                   <input
                     required={key !== "address"}
-                    value={
-                      key === "phone"
-                        ? (b.phoneText ?? (b.phones || [b.phone]).filter(Boolean).join(", "))
-                        : b[key] || ""
-                    }
+                    value={key === "phone" ? (b.phoneText ?? branchPhones(b).join(", ")) : b[key] || ""}
                     maxLength={key === "address" ? 400 : 150}
                     onChange={(e) =>
                       setV({
