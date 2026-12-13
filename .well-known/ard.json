@@ -1,0 +1,33 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:mody5364335.github.io:site:latinoomax-menu",
+      "displayName": "LatinooMax menu",
+      "type": "text/html",
+      "url": "https://mody5364335.github.io/latinoomax-new/",
+      "description": "Menu and WhatsApp ordering page for LatinooMax, a restaurant and cafe in Fakous, Sharqia, Egypt. Arabic first, English toggle, prices in Egyptian pounds.",
+      "tags": ["restaurant", "menu", "food", "ordering", "egypt", "arabic"],
+      "version": "v41",
+      "representativeQueries": [
+        "what is on the LatinooMax menu",
+        "how much is a large pepperoni pizza at LatinooMax",
+        "is LatinooMax open now and where is it",
+        "how do I order from LatinooMax on WhatsApp"
+      ]
+    },
+    {
+      "identifier": "urn:air:mody5364335.github.io:data:latinoomax-items",
+      "displayName": "LatinooMax menu data",
+      "type": "application/json",
+      "url": "https://mody5364335.github.io/latinoomax-new/items.json",
+      "description": "The LatinooMax menu as JSON: every item with its Arabic name, category, description, price in Egyptian pounds, photo path, availability and menu section.",
+      "tags": ["restaurant", "menu", "json", "prices"],
+      "version": "v41",
+      "representativeQueries": [
+        "list the chicken pizza prices at LatinooMax",
+        "which LatinooMax drinks are available",
+        "find the cheapest main dish on the LatinooMax menu"
+      ]
+    }
+  ]
+}

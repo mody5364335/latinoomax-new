@@ -1,0 +1,33 @@
+# LatinooMax (لاتينو ماكس)
+
+> Restaurant menu and ordering page for LatinooMax in Fakous, Sharqia, Egypt.
+> Static site: no accounts, no online payment. An order becomes a WhatsApp message.
+
+Base URL: https://mody5364335.github.io/latinoomax-new/
+
+## What is here
+
+- `index.html`: the menu page. Arabic by default and right to left, with an English toggle in the header.
+- `items.json`: the whole menu as JSON, 470 items of which 466 are currently available.
+- `admin.html`: a local editor for the menu, not meant for visitors and disallowed in robots.txt.
+- `photos/web/`: item photos in WebP. Phone-sized copies are in `photos/web/m/`.
+
+## items.json
+
+Top level: `{ "settings": { "orderPhone": "201040580225", "brand": "LATINOO MAX" }, "items": [...] }`.
+
+Each item carries `id`, `name` (Arabic), `category` (Arabic), `description` (Arabic), `variant`, `price` (Egyptian pounds), `currency`, `image`, `priority`, `available`, `offer`, `addonIds`, and `section` (one of `main`, `sweets`, `drinks`).
+
+Prices and availability change. Read `items.json` for the current values instead of relying on a summary of this page.
+
+## Ordering
+
+There is no ordering API. The page keeps a cart in the browser and opens a WhatsApp message to the restaurant's number, which the restaurant confirms by hand. Table links for dine-in look like `?table=N` and add the table number to that message.
+
+## Opening hours
+
+Takeaway and delivery 11:00 to 03:00, dine-in 11:00 to 02:00, and on Fridays from 13:30. Closings after midnight belong to the next day.
+
+## Contact
+
+Order and WhatsApp number: +201040580225. Branch numbers: 01068189818, 01000241182, and 0553967280 (landline, shown as plain text).

@@ -527,41 +527,43 @@ export function Menu({ data }) {
           </div>
           <div className="menu-layout">
             <nav className="categories" aria-label={t("catsAria")}>
-              <div className="menu-sections" aria-label={t("mainSecAria")}>
+              <ul className="menu-sections" aria-label={t("mainSecAria")}>
                 {["main", "sweets", "drinks"].map((id) => (
-                  <button
-                    key={id}
-                    className={section === id ? "active" : ""}
-                    aria-pressed={section === id}
-                    onClick={() => {
-                      setSection(id);
-                      setCat("");
-                      setQuery("");
-                      setCount(24);
-                    }}
-                  >
-                    {secTitle(id)}
-                  </button>
-                ))}
-              </div>
-              <div className="category-filter" key={section} aria-label={t("filterAria")}>
-                {[["", t("allItems")], ["@offers", t("offers")], ...cats.map((c) => [c, locCat(lang, c)])].map(
-                  ([id, title]) => (
+                  <li key={id}>
                     <button
-                      key={id}
-                      aria-pressed={!deferredQuery.trim() && cat === id}
-                      className={!deferredQuery.trim() && cat === id ? "active" : ""}
+                      className={section === id ? "active" : ""}
+                      aria-pressed={section === id}
                       onClick={() => {
-                        setCat(id);
+                        setSection(id);
+                        setCat("");
                         setQuery("");
                         setCount(24);
                       }}
                     >
-                      {title}
+                      {secTitle(id)}
                     </button>
+                  </li>
+                ))}
+              </ul>
+              <ul className="category-filter" key={section} aria-label={t("filterAria")}>
+                {[["", t("allItems")], ["@offers", t("offers")], ...cats.map((c) => [c, locCat(lang, c)])].map(
+                  ([id, title]) => (
+                    <li key={id}>
+                      <button
+                        aria-pressed={!deferredQuery.trim() && cat === id}
+                        className={!deferredQuery.trim() && cat === id ? "active" : ""}
+                        onClick={() => {
+                          setCat(id);
+                          setQuery("");
+                          setCount(24);
+                        }}
+                      >
+                        {title}
+                      </button>
+                    </li>
                   )
                 )}
-              </div>
+              </ul>
             </nav>
             <div>
               <div className="results" ref={listAnchor}>
