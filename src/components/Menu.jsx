@@ -449,7 +449,7 @@ export function Menu({ data }) {
                 return (
                   <button className="feature-card" key={i.id} onClick={() => details(i)}>
                     {dist <= 2 ? (
-                      <Photo item={i} mobile lowPriority sizes="190px" />
+                      <Photo item={i} mobile lowPriority />
                     ) : (
                       <div className="placeholder">
                         L<span>✳</span>
@@ -781,7 +781,7 @@ export function Menu({ data }) {
         >
           <div className="detail-grid">
             <div className="detail-media">
-              <Photo item={selected} className="detail-photo" mobile sizes="calc(100vw - 40px)" />
+              <Photo item={selected} className="detail-photo" mobile />
             </div>
             <div className="detail-info">
               <p>

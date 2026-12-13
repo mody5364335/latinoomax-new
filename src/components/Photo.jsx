@@ -15,20 +15,7 @@ const phone = () =>
 const bust = (src) =>
   src.includes("photos/web/") ? src + (src.includes("?") ? "&" : "?") + "v=" + PHOTO_VERSION : src;
 
-// Phone srcset: the same phone crop at 344 and 516 px wide plus the 640 px copy, so a card
-// downloads the width the screen actually shows instead of the full copy. sizes must describe the
-// slot, otherwise the browser falls back to 100vw and picks the largest file.
-const SMALL_WIDTHS = [344, 516];
-const phoneSrcSet = (image, full) => {
-  if (!full) return null;
-  const entries = SMALL_WIDTHS.filter((w) => w < full[0]).map(
-    (w) => `${bust(url(image.replace("photos/web/", `photos/web/m${w}/`)))} ${w}w`
-  );
-  entries.push(`${bust(url(image.replace("photos/web/", "photos/web/m/")))} ${full[0]}w`);
-  return entries.join(", ");
-};
-
-export function Photo({ item, mobile, eager, lowPriority, sizes, ...props }) {
+export function Photo({ item, mobile, eager, lowPriority, ...props }) {
   if (!(item?.image && url(item.image))) {
     return (
       <div className="placeholder">
@@ -39,11 +26,9 @@ export function Photo({ item, mobile, eager, lowPriority, sizes, ...props }) {
   const size = mobile && mobilePhotos[item.image];
   const m = size ? item.image.replace("photos/web/", "photos/web/m/") : null;
   const useMobile = m && phone();
-  const srcSet = useMobile ? phoneSrcSet(item.image, size) : null;
   return (
     <img
       src={bust(url(useMobile ? m : item.image))}
-      {...(srcSet ? { srcSet, sizes: sizes || "(max-width:700px) 44vw, 260px" } : {})}
       alt={item.name}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
@@ -52,8 +37,6 @@ export function Photo({ item, mobile, eager, lowPriority, sizes, ...props }) {
       onError={(e) => {
         if (useMobile && !e.currentTarget.dataset.fellBack) {
           e.currentTarget.dataset.fellBack = "1";
-          e.currentTarget.removeAttribute("srcset");
-          e.currentTarget.removeAttribute("sizes");
           e.currentTarget.src = bust(url(item.image));
         }
       }}
