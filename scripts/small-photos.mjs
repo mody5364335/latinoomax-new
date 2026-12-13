@@ -45,7 +45,10 @@ async function generate() {
       const out = path.join(dir(w), f);
       const meta = await sharp(src).metadata();
       const width = Math.min(w, meta.width);
-      const buf = await sharp(src).resize({ width, kernel: "lanczos3" }).webp({ quality: 78, effort: 6 }).toBuffer();
+      const buf = await sharp(src)
+        .resize({ width, kernel: "lanczos3" })
+        .webp({ quality: 78, effort: 6 })
+        .toBuffer();
       const old = fs.existsSync(out) ? fs.readFileSync(out) : null;
       if (!old || !old.equals(buf)) {
         fs.writeFileSync(out, buf);
