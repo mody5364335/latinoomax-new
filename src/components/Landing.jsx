@@ -6,6 +6,7 @@ import { socials } from "../lib/socials.js";
 import { landingWhatsapp } from "../lib/contact.js";
 import { internationalPhone } from "../lib/order.js";
 import { Icon } from "./Icon.jsx";
+import { MusicPlayer } from "./MusicPlayer.jsx";
 
 // صفحة البداية: اسم المكان، رمز الثور، أرقام التواصل، وبعدهم الأزرار.
 // الأرقام والعنوان بيتقروا من settings في items.json، فلو اتغيروا من اللوحة الصفحة بتتغير معاهم.
@@ -46,6 +47,10 @@ function SocialIcon({ type }) {
     </svg>
   );
 }
+
+// نصوص زر الموسيقى، نفس اللي في المنيو.
+const T = { musicPlay: "تشغيل الموسيقى", musicPause: "إيقاف الموسيقى" };
+const t = (k) => T[k] || k;
 
 const isPlain = (phone) => plainPhoneNumbers.includes(String(phone || "").replace(/[^0-9]/g, ""));
 
@@ -151,8 +156,20 @@ export function Landing() {
             <span>تطوير</span>
             <img src={qodraLockup} alt="Qodra | قدرة" />
           </p>
+          <p className="landing-music">
+            موسيقى الخلفية: <span dir="ltr">La Vie Élégante · Jakob Welik</span>
+            <br />
+            <span dir="ltr">
+              Duet Musette · Kevin MacLeod (
+              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+                CC BY 4.0
+              </a>
+              )
+            </span>
+          </p>
         </div>
       </div>
+      <MusicPlayer t={t} />
     </div>
   );
 }
