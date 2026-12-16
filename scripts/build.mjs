@@ -2,9 +2,12 @@ import { build } from "vite";
 import fs from "node:fs";
 import { common } from "./vite-common.mjs";
 import { buildMobilePhotos } from "./mobile-photos.mjs";
+import { buildGalleryPhotos } from "./gallery-photos.mjs";
 
 // Fail early (and refresh the generated map) if any item photo has no phone copy.
 fs.writeFileSync("src/lib/mobilePhotos.js", buildMobilePhotos());
+// نفس الحكاية للجاليري: قايمة الصور بتتولد من items.json قبل البيلد.
+fs.writeFileSync("src/lib/galleryPhotos.js", buildGalleryPhotos());
 
 // Each page is built on its own so each comes out as one standalone file
 // (menu alone, admin alone, no shared chunks).

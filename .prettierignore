@@ -5,3 +5,4 @@ src/lib/menuEn.js
 src/assets
 src/styles
 *.html
+src/lib/galleryPhotos.js

@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { webpSize } from "./webp-size.mjs";
 import { buildMobilePhotos } from "./mobile-photos.mjs";
+import { buildGalleryPhotos } from "./gallery-photos.mjs";
 
 // One-shot repo check: node scripts/check.mjs
 // 1. items.json is valid (ids unique, names/categories/prices present)
@@ -33,6 +34,9 @@ try {
   }
   if (fs.readFileSync("src/lib/mobilePhotos.js", "utf8") !== generated) {
     fail("src/lib/mobilePhotos.js is out of date (run: node scripts/mobile-photos.mjs)");
+  }
+  if (fs.readFileSync("src/lib/galleryPhotos.js", "utf8") !== buildGalleryPhotos()) {
+    fail("src/lib/galleryPhotos.js is out of date (run: node scripts/gallery-photos.mjs)");
   }
 } catch (e) {
   fail(e.message);
