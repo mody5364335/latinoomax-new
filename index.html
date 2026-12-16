@@ -677,59 +677,65 @@ a.call-row:hover{color:#e8b04a}
 .landing-foot{margin-top:24px}
 }
 
-/* ===== الجاليري: حيطة صور عائمة ===== */
-.gallery-page{position:relative;min-height:100dvh;padding:0 0 40px;background:radial-gradient(ellipse 900px 500px at 50% -200px,#e8b04a26,transparent 72%),#170f0a;overflow-x:hidden}
-.gallery-page:before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg,#5a3320 0 46px,#4a2a1a 46px 48px);border-bottom:1px solid #e8b04a55}
-.gallery-head{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#170f0acc;backdrop-filter:blur(10px);border-bottom:1px solid #3a2616}
-.gallery-back,.gallery-menu-link{font-size:12px;font-weight:700;color:#c2b196;padding:8px 12px;border:1px solid #4a3320;border-radius:10px;background:#1b120c}
-.gallery-back:hover,.gallery-menu-link:hover{color:#e8b04a;border-color:#e8b04a66}
-.gallery-back span{display:inline-block;margin-left:4px;font-size:15px;line-height:1}
-.gallery-brand{display:flex;align-items:center;gap:8px;color:#f6ead6;font-size:13px;font-weight:800}
-.gallery-brand img{width:26px;height:auto;display:block}
-.gallery-intro{text-align:center;padding:30px 20px 6px}
-.gallery-intro h1{margin:0;font-size:26px;font-weight:900;color:#f6ead6}
-.gallery-intro p{margin:8px 0 0;font-size:12px;color:#8f7f68}
-.gallery-wall{position:relative;margin:18px 16px 0}
-.tile-float{position:absolute;animation:gvFloat var(--dur,9s) ease-in-out var(--delay,0s) infinite alternate}
-@keyframes gvFloat{from{transform:translateY(-5px)}to{transform:translateY(7px)}}
-.tile{display:block;width:100%;height:100%;padding:0;border:0;background:#231710;border-radius:14px;overflow:hidden;transform:rotate(var(--rot,0deg));box-shadow:0 16px 34px #00000073,0 0 0 1px #ffffff0f inset;transition:transform .35s cubic-bezier(.2,.7,.3,1),box-shadow .35s}
-.tile img{display:block;width:100%;height:100%;object-fit:cover}
-.tile:hover,.tile:focus-visible{transform:rotate(0deg) scale(1.05);box-shadow:0 26px 55px #000000b3,0 0 0 1px #e8b04a59 inset;z-index:2}
-.gallery-foot{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:34px;padding:26px 20px 0;border-top:1px solid #3a2616;font-size:10px;color:#7d6d59;text-align:center}
+/* ===== الجاليري: صور عايمة في ظلمة هادية، من غير إطارات ===== */
+.gallery-page{position:relative;min-height:100dvh;padding:0 0 44px;overflow-x:hidden;background:#080605}
+.gallery-page:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 92% at 50% 6%,#1a1109 0%,#100b07 44%,#080605 100%)}
+.gallery-page:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(128% 100% at 50% 42%,transparent 50%,#04030299 100%)}
+.gallery-head{position:sticky;top:0;z-index:120;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;background:#080605cc;backdrop-filter:blur(9px);border-bottom:1px solid #e8b04a1f}
+.gallery-back,.gallery-menu-link{font-size:9px;font-weight:400;letter-spacing:.26em;color:#a2927a;padding:6px 0;border:0;background:none;transition:color .2s}
+.gallery-back:hover,.gallery-menu-link:hover{color:#e8b04a}
+.gallery-back span{display:inline-block;margin-left:6px;font-size:12px;line-height:1;color:#e8b04a99}
+.gallery-brand{display:flex;align-items:center;gap:9px;color:#cbbb9f;font-size:10px;font-weight:400;letter-spacing:.28em}
+.gallery-brand img{width:19px;height:auto;display:block;opacity:.8}
+.gallery-intro{position:relative;z-index:5;text-align:center;padding:64px 24px 0}
+.gallery-intro h1{margin:0;font-size:10px;font-weight:400;letter-spacing:.62em;text-transform:uppercase;color:#c9a86b;text-indent:.62em}
+.gallery-intro p{margin:16px 0 0;font-size:11px;letter-spacing:.06em;color:#7d705e}
+.gallery-wall{position:relative;z-index:4;--sy:0;margin:40px 0 0}
+.slide{position:absolute;transform:translate3d(0,calc(var(--sy,0) * var(--pk,0) * 1px),0)}
+.slide-in{width:100%;height:100%;animation-timing-function:cubic-bezier(.45,0,.55,1);animation-iteration-count:infinite}
+.shot{display:block;width:100%;height:100%;padding:0;border:0;border-radius:1px;overflow:hidden;background:#0d0a07;transition:opacity .5s,transform .7s cubic-bezier(.2,.7,.2,1)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
+.shot img.is-loaded{opacity:1}
+.shot:hover{transform:translateY(-2px)}
+.is-open .slide-in{animation-play-state:paused}
+.gallery-foot{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;gap:18px;margin-top:44px;padding:34px 24px 0;border-top:1px solid #e8b04a1f;font-size:9px;letter-spacing:.16em;color:#6d6154;text-align:center}
 .gallery-foot p{margin:0}
-.gallery-foot .landing-btn{max-width:300px}
-.gv{position:fixed;inset:0;z-index:60}
-.gv-backdrop{position:fixed;inset:0;background:#0c0704;opacity:0;backdrop-filter:blur(7px);transition:opacity .3s ease}
-.gv-backdrop.in{opacity:.97}
-.gv-shot{position:fixed;border-radius:14px;overflow:hidden;box-shadow:0 30px 80px #000000cc;transition:left .34s cubic-bezier(.22,.7,.25,1),top .34s cubic-bezier(.22,.7,.25,1),width .34s cubic-bezier(.22,.7,.25,1),height .34s cubic-bezier(.22,.7,.25,1)}
-.gv-shot img{display:block;width:100%;height:100%;object-fit:cover;animation:gvIn .35s ease}
-@keyframes gvIn{from{opacity:.4}to{opacity:1}}
-.gv-close{position:fixed;top:12px;right:12px;width:40px;height:40px;border-radius:50%;background:#1f140dcc;border:1px solid #5a4028;color:#f6ead6;font-size:22px;line-height:1;display:grid;place-items:center}
+.gallery-cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 30px;border:1px solid #e8b04a59;color:#d9b979;font-size:10px;letter-spacing:.3em;background:none;transition:border-color .25s,color .25s}
+.gallery-cta:hover{border-color:#e8b04a;color:#f0d6a6}
+.gallery-legal{letter-spacing:.1em}
+.gv{position:fixed;inset:0;z-index:200}
+.gv-backdrop{position:fixed;inset:0;background:#070504;opacity:0;transition:opacity .4s ease}
+.gv-backdrop.in{opacity:1}
+.gv-shot{position:fixed;overflow:hidden;box-shadow:0 60px 100px -40px #000000;transition:left .42s cubic-bezier(.2,.7,.2,1),top .42s cubic-bezier(.2,.7,.2,1),width .42s cubic-bezier(.2,.7,.2,1),height .42s cubic-bezier(.2,.7,.2,1)}
+.gv-shot img{display:block;width:100%;height:100%;object-fit:cover;animation:gvIn .5s ease}
+@keyframes gvIn{from{opacity:.35}to{opacity:1}}
+.gv-close{position:fixed;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid #e8b04a3d;background:#080605b3;color:#cbbb9f;font-size:17px;line-height:1;display:grid;place-items:center;transition:border-color .2s,color .2s}
 .gv-close:hover{border-color:#e8b04a;color:#e8b04a}
-.gv-step{position:fixed;top:50%;margin-top:-24px;width:40px;height:48px;border-radius:12px;background:#1f140dcc;border:1px solid #5a4028;color:#f6ead6;font-size:22px;line-height:1;display:grid;place-items:center}
-.gv-step:hover{border-color:#e8b04a;color:#e8b04a}
-.gv-step.prev{right:8px}
-.gv-step.next{left:8px}
-.gv-info{position:fixed;left:0;right:0;bottom:0;max-height:46vh;overflow:auto;padding:18px 22px calc(18px + env(safe-area-inset-bottom));text-align:center;opacity:0;transform:translateY(14px);transition:opacity .3s ease .06s,transform .3s ease .06s;background:linear-gradient(180deg,#170f0a00,#170f0ae6 34%,#170f0a)}
+.gv-step{position:fixed;width:34px;height:44px;border:0;background:none;color:#c9a86b8c;font-size:22px;line-height:1;display:grid;place-items:center;transition:color .2s}
+.gv-step:hover{color:#e8b04a}
+.gv-step.prev{right:4px}
+.gv-step.next{left:4px}
+.gv-info{position:fixed;left:0;right:0;max-height:38vh;overflow:auto;padding:0 30px calc(26px + env(safe-area-inset-bottom));text-align:center;opacity:0;transform:translateY(10px);transition:opacity .45s ease .08s,transform .45s ease .08s}
 .gv-info.in{opacity:1;transform:none}
-.gv-eyebrow{margin:0 0 6px;font-size:9px;font-weight:800;color:#e8b04a;letter-spacing:1px}
-.gv-info h2{margin:0;font-size:19px;line-height:1.6;color:#fff3de}
-.gv-desc{margin:8px auto 0;max-width:420px;font-size:12px;line-height:1.9;color:#c2b196}
-.gv-place{display:flex;flex-direction:column;gap:2px;margin:14px auto 0;padding-top:12px;border-top:1px solid #3a2616;max-width:340px;font-size:11px;color:#9d8b72}
-.gv-place b{color:#f6ead6;font-size:12px}
-.gv-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:14px;min-height:44px;padding:0 26px;border-radius:12px;background:#e8b04a;color:#170f0a;font-size:13px;font-weight:800}
+.gv-eyebrow{margin:0 0 14px;font-size:9px;letter-spacing:.42em;text-transform:uppercase;color:#c9a86b;text-indent:.42em}
+.gv-info h2{margin:0;font-size:17px;font-weight:400;letter-spacing:.05em;line-height:1.7;color:#f1e6d4}
+.gv-rule{width:40px;height:1px;margin:20px auto;background:#e8b04a59}
+.gv-desc{margin:0 auto;max-width:400px;font-size:11px;line-height:2.2;letter-spacing:.02em;color:#9c8e78}
+.gv-place{display:flex;flex-direction:column;gap:7px;margin-top:24px;font-size:9px;letter-spacing:.2em;color:#7d705e}
+.gv-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:28px;min-height:44px;padding:0 30px;border:1px solid #e8b04a59;color:#d9b979;font-size:10px;letter-spacing:.3em;transition:border-color .25s,color .25s}
+.gv-cta:hover{border-color:#e8b04a;color:#f0d6a6}
 @media(min-width:820px){
-.gallery-head{padding:14px max(24px,calc((100% - 1100px)/2))}
-.gallery-intro{padding-top:44px}
-.gallery-intro h1{font-size:34px}
-.gallery-wall{margin:26px max(24px,calc((100% - 1100px)/2)) 0}
-.gallery-foot{padding-top:34px}
-.gv-info{max-height:40vh}
-.gv-info h2{font-size:22px}
+.gallery-head{padding:18px max(26px,calc((100% - 1180px)/2))}
+.gallery-intro{padding-top:88px}
+.gallery-wall{margin-top:56px}
+.gallery-foot{padding-top:40px}
+.gv-info{padding:0 40px 34px}
+.gv-info h2{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){
-.tile-float{animation:none}
-.tile,.gv-shot,.gv-info,.gv-backdrop{transition:none}
+.slide-in{animation:none!important}
+.slide{transform:none}
+.shot,.gv-shot,.gv-info,.gv-backdrop{transition:none}
 .gv-shot img{animation:none}
 }
 
