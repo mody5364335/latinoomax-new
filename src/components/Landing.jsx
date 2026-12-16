@@ -3,6 +3,7 @@ import { bullMark } from "../assets/bullMark.js";
 import { qodraLockup } from "../assets/qodraLockup.js";
 import { defaults, plainPhoneNumbers } from "../lib/defaults.js";
 import { socials } from "../lib/socials.js";
+import { landingWhatsapp } from "../lib/contact.js";
 import { internationalPhone } from "../lib/order.js";
 import { Icon } from "./Icon.jsx";
 
@@ -114,7 +115,7 @@ export function Landing() {
         {SOCIAL.some(({ key }) => !socials[key]) && <p className="landing-soon-note">لينكات الصفحات هتتضاف قريباً</p>}
         <a
           className="landing-btn whatsapp"
-          href={"https://wa.me/" + internationalPhone(s.orderPhone)}
+          href={"https://wa.me/" + internationalPhone(landingWhatsapp)}
           target="_blank"
           rel="noopener noreferrer"
         >
