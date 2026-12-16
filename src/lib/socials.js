@@ -1,8 +1,7 @@
-// صفحات لاتينو ماكس على السوشيال ميديا.
-// سيب اللينك فاضي لحد ما يتأكد إنه صفحة المكان نفسه: الزرار بيظهر في مكانه
-// وبعليه علامة "قريباً" ومش بيفتح حاجة، فمفيش لينك ميت ولا لينك غلط.
+// صفحات لاتينو ماكس على السوشيال ميديا (اللينكات من محمد، ١٦ ديسمبر ٢٠٢٦).
+// أي لينك يتسيب فاضي بيظهر في مكانه بعلامة "قريباً" ومش بيفتح حاجة.
 export const socials = {
-  facebook: "",
-  instagram: "",
-  tiktok: "",
+  facebook: "https://www.facebook.com/LatinooMaxFoods",
+  instagram: "https://www.instagram.com/latinoomaxfoods",
+  tiktok: "https://www.tiktok.com/@latinoomax",
 };
