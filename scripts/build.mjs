@@ -14,6 +14,14 @@ await build({
 });
 await build({
   ...common,
+  build: { ...common.build, outDir: "dist/landing", rollupOptions: { input: "src/landing.html" } },
+});
+await build({
+  ...common,
+  build: { ...common.build, outDir: "dist/gallery", rollupOptions: { input: "src/gallery.html" } },
+});
+await build({
+  ...common,
   build: { ...common.build, outDir: "dist/admin", rollupOptions: { input: "src/admin.html" } },
 });
-console.log("built dist/menu and dist/admin");
+console.log("built dist/menu, dist/landing, dist/gallery and dist/admin");

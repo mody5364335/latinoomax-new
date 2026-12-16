@@ -17,7 +17,7 @@ async function addOneItem(page) {
 }
 
 test("the added toast hides itself and can be dismissed", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/menu.html");
   await addOneItem(page);
   const toast = page.locator(".toast");
   await expect(toast).toHaveText(ADDED);
@@ -30,7 +30,7 @@ test("the added toast hides itself and can be dismissed", async ({ page }) => {
 });
 
 test("the toast clears when a new item is opened", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/menu.html");
   await addOneItem(page);
   await expect(page.locator(".toast")).toHaveText(ADDED);
   await page.locator(".card .add").first().click();

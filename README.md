@@ -5,7 +5,7 @@ Arabic RTL restaurant menu, built with React 18 and Vite. The menu lives in `ite
 ## Project structure
 
 ```
-index.html, admin.html   Generated production files (served by GitHub Pages from main/root). Do not edit by hand.
+index.html, menu.html, gallery.html, admin.html   Generated production files (served by GitHub Pages from main/root). Do not edit by hand.
 items.json               Published menu data, fetched at runtime. Edit or replace this file to change the menu.
 src/
   app.html               Development entry page
@@ -16,11 +16,11 @@ src/
   assets/                Brand logo
   styles/style.css       All styles
 scripts/build.mjs          Vite build (menu and admin separately); also regenerates src/lib/mobilePhotos.js
-scripts/package-build.mjs  Turns the build into the single-file index.html and admin.html with their CSP hashes
+scripts/package-build.mjs  Turns the build into the single-file index.html, menu.html, gallery.html and admin.html with their CSP hashes
 scripts/check.mjs          One-shot repo check (npm run check)
 ```
 
-index.html, admin.html and items.json stay in the repository root because GitHub Pages serves main/root.
+index.html, menu.html, gallery.html, admin.html and items.json stay in the repository root because GitHub Pages serves main/root.
 
 ## Development and build
 
@@ -38,7 +38,7 @@ npm run release
 python3 -m http.server 8080
 ```
 
-`npm run release` runs the Vite build and then `scripts/package-build.mjs`, which generates root `index.html` and `admin.html` with React, styles and JavaScript bundled inside. GitHub Pages currently serves these committed production files from main/root, so no additional paid service is needed. After source changes, rebuild, package and commit both generated HTML files. Menu/settings changes need only `items.json`, no build.
+`npm run release` runs the Vite build and then `scripts/package-build.mjs`, which generates root `index.html` (landing page), `menu.html` (the menu), `gallery.html` and `admin.html` with React, styles and JavaScript bundled inside. GitHub Pages currently serves these committed production files from main/root, so no additional paid service is needed. After source changes, rebuild, package and commit both generated HTML files. Menu/settings changes need only `items.json`, no build.
 
 ## Menu and checkout
 
@@ -113,7 +113,7 @@ Descriptions are now ingredient-style drafts rather than name restatements. Typi
 ## Before committing
 
 ```sh
-npm run release   # build + package: rewrites index.html and admin.html. Never edit those by hand (the CSP hash would break).
+npm run release   # build + package: rewrites index.html, menu.html, gallery.html and admin.html. Never edit those by hand (the CSP hash would break).
 npm run check     # items.json valid, every photo has a phone copy, committed build equals a fresh build
 npm run lint      # prettier
 ```

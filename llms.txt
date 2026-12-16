@@ -7,7 +7,9 @@ Base URL: https://mody5364335.github.io/latinoomax-new/
 
 ## What is here
 
-- `index.html`: the menu page. Arabic by default and right to left, with an English toggle in the header.
+- `index.html`: the landing page. The venue name, the bull mark, the contact numbers, and buttons to the menu, the gallery, the social pages, WhatsApp and the phone numbers. Arabic and right to left.
+- `menu.html`: the menu page. Arabic by default and right to left, with an English toggle in the header.
+- `gallery.html`: the gallery page. Reserved for photos, empty for now.
 - `items.json`: the whole menu as JSON, 470 items of which 466 are currently available.
 - `admin.html`: a local editor for the menu, not meant for visitors and disallowed in robots.txt.
 - `photos/web/`: item photos in WebP. Phone-sized copies are in `photos/web/m/`.

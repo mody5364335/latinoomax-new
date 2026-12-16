@@ -30,9 +30,7 @@ export function orderText(s, customer, lines, total) {
     s.phoneLabel + ": " + customer.phone,
     "",
     ...lines.flatMap((l, n) => [
-      bidiSafeLine(
-        `${n + 1}. ${orderItemName(l.item)}${l.item.variant ? " (" + l.item.variant + ")" : ""}${spice(l)}`,
-      ),
+      bidiSafeLine(`${n + 1}. ${orderItemName(l.item)}${l.item.variant ? " (" + l.item.variant + ")" : ""}${spice(l)}`),
       ...(l.half ? [`  نص أول: ${l.half.a} | نص تاني: ${l.half.b}`] : []),
       `الكمية: ${l.qty} × سعر الصنف: ${money(l.item.price)}`,
       ...l.addons.map((a) => `  + ${a.name}: ${l.qty} × ${money(a.price)} = ${money(a.price * l.qty)}`),

@@ -106,7 +106,7 @@ test("menu page loads under its CSP with no errors", async ({ page }) => {
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => /Content Security Policy/i.test(m.text()) && problems.push(m.text()));
-  await page.goto("/index.html");
+  await page.goto("/menu.html");
   await expect(page.locator(".card, article").first()).toBeVisible();
   expect(problems).toEqual([]);
 });

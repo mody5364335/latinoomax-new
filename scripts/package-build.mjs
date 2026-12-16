@@ -2,7 +2,8 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import { transform } from "esbuild";
 
-// يبني صفحتين منفصلتين من ناتج البيلد: index.html (المنيو) و admin.html (المحرر).
+// يبني أربع صفحات منفصلة من ناتج البيلد:
+// index.html (صفحة البداية)، menu.html (المنيو)، gallery.html (الجاليري)، admin.html (المحرر).
 // كل صفحة بتاخد Content-Security-Policy بالهاش بتاع السكريبت المضمّن،
 // عشان أي سكريبت خارجي يتضاف للصفحة مايشتغلش.
 
@@ -58,12 +59,26 @@ function withCsp(html, { scriptSrc, connectSrc }) {
 }
 
 let css = fs.readFileSync("src/styles/style.css", "utf8");
+// صفحة البداية والجاليري بياخدوا نفس الـ CSS الأساسي (الخط، الألوان، زر الموسيقى) + ستايلهم.
+let landingCss = css + "\n" + fs.readFileSync("src/styles/landing.css", "utf8");
+
+let landing = withCsp(await inlineHtml("dist/landing/src/landing.html", landingCss), {
+  scriptSrc: "",
+  connectSrc: "",
+});
+fs.writeFileSync("index.html", landing);
 
 let menu = withCsp(await inlineHtml("dist/menu/src/app.html", css), {
   scriptSrc: "",
   connectSrc: "",
 });
-fs.writeFileSync("index.html", menu);
+fs.writeFileSync("menu.html", menu);
+
+let gallery = withCsp(await inlineHtml("dist/gallery/src/gallery.html", landingCss), {
+  scriptSrc: "",
+  connectSrc: "",
+});
+fs.writeFileSync("gallery.html", gallery);
 
 let admin = withCsp(await inlineHtml("dist/admin/src/admin.html", css), {
   scriptSrc: "'self'",
@@ -72,7 +87,9 @@ let admin = withCsp(await inlineHtml("dist/admin/src/admin.html", css), {
 fs.writeFileSync("admin.html", admin);
 
 for (let [name, html] of [
-  ["index.html", menu],
+  ["index.html", landing],
+  ["menu.html", menu],
+  ["gallery.html", gallery],
   ["admin.html", admin],
 ]) {
   let external = (html.match(/<script[^>]*src=/g) || []).length;

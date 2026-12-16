@@ -9,7 +9,7 @@ import { buildMobilePhotos } from "./mobile-photos.mjs";
 // 2. every item image exists and has a phone copy of the right size
 // 3. src/lib/mobilePhotos.js is up to date
 // 4. the vendored SheetJS file matches its SRI hash, and the admin CSP allows no outside script host
-// 5. a fresh build produces exactly the committed index.html and admin.html
+// 5. a fresh build produces exactly the committed index.html, menu.html, gallery.html and admin.html
 let problems = [];
 const fail = (m) => problems.push(m);
 
@@ -45,16 +45,17 @@ if (!fs.readFileSync("src/components/Admin.jsx", "utf8").includes(xlsxHash)) {
   fail("vendor/xlsx.full.min.js does not match the SRI hash in src/components/Admin.jsx");
 }
 
-const before = ["index.html", "admin.html"].map((f) => fs.readFileSync(f));
+const PAGES = ["index.html", "menu.html", "gallery.html", "admin.html"];
+const before = PAGES.map((f) => fs.readFileSync(f));
 try {
   execFileSync("npm", ["run", "release"], { stdio: "ignore" });
-  ["index.html", "admin.html"].forEach((f, n) => {
+  PAGES.forEach((f, n) => {
     if (!fs.readFileSync(f).equals(before[n])) fail(f + " differs from a fresh build (rebuild and commit it)");
   });
 } catch {
   fail("npm run release failed");
 }
-["index.html", "admin.html"].forEach((f, n) => fs.writeFileSync(f, before[n]));
+PAGES.forEach((f, n) => fs.writeFileSync(f, before[n]));
 
 if (problems.length) {
   console.error("CHECK FAILED:\n- " + problems.join("\n- "));

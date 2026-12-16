@@ -34,7 +34,7 @@ async function fillAndSubmit(page) {
 }
 
 test("table mode has no delivery-fee notice and shows the table number", async ({ page }) => {
-  await page.goto("/?table=7");
+  await page.goto("/menu.html?table=7");
   await addOneItem(page);
   await page.locator(".floating").click();
   await expect(page.locator("dialog")).toBeVisible();
@@ -43,7 +43,7 @@ test("table mode has no delivery-fee notice and shows the table number", async (
 });
 
 test("delivery mode still shows the delivery-fee notice", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/menu.html");
   await addOneItem(page);
   await page.locator(".floating").click();
   await expect(page.getByText(DISCLAIMER, { exact: true })).toBeVisible();
@@ -53,7 +53,7 @@ test("ordering opens WhatsApp in the same tab and keeps a restorable copy", asyn
   await page.route("https://wa.me/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<html><body><h1>WhatsApp</h1></body></html>" })
   );
-  await page.goto("/");
+  await page.goto("/menu.html");
   await addOneItem(page);
   await fillAndSubmit(page);
   // Same-tab navigation to WhatsApp: no pop-up permission is ever involved.
@@ -74,12 +74,12 @@ test("ordering opens WhatsApp in the same tab and keeps a restorable copy", asyn
 
 test("if WhatsApp cannot load, the order stays restorable from the saved copy", async ({ page }) => {
   await page.route("https://wa.me/**", (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/menu.html");
   await addOneItem(page);
   await fillAndSubmit(page);
   // The navigation failed (no internet, WhatsApp down); the customer returns to the menu
   // and the saved copy brings the order back in one tap.
-  await page.goto("/");
+  await page.goto("/menu.html");
   await page.locator("header button.primary").click();
   await expect(page.getByRole("button", { name: "استرجاع آخر طلب" })).toBeVisible();
   await page.getByRole("button", { name: "استرجاع آخر طلب" }).click();

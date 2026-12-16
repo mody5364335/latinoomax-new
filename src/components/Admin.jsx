@@ -360,7 +360,7 @@ export function Admin({ published }) {
               <button className="secondary" onClick={() => setSettings(true)}>
                 إعدادات الواجهة والطلب والعروض
               </button>
-              <a className="secondary" href="./?preview=1" target="_blank" rel="noopener">
+              <a className="secondary" href="./menu.html?preview=1" target="_blank" rel="noopener">
                 معاينة المسودة ↗
               </a>
               <button
