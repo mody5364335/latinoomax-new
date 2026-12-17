@@ -32,7 +32,7 @@ import {
   spicyDefault,
 } from "../lib/sections.js";
 import { suggestions, sauceSuggestions } from "../lib/suggestions.js";
-import { internationalPhone, orderItemName, orderText } from "../lib/order.js";
+import { internationalPhone, orderItemName, orderText, orderTotals, SERVICE_LABEL } from "../lib/order.js";
 import { Greeting } from "./Greeting.jsx";
 import { Photo } from "./Photo.jsx";
 import { Modal } from "./Modal.jsx";
@@ -86,7 +86,7 @@ export function Menu({ data }) {
   const isDefaultBranch = (b) => b.name === defaults.branches[0].name;
   const bName = (b) => (isEn && isDefaultBranch(b) ? enBranch.name : b.name);
   const bAddr = (b) => (isEn && isDefaultBranch(b) ? enBranch.address : b.address);
-  // أرقام أرضية: تتعرض كنص عادي بس، من غير لينك اتصال ولا واتساب.
+  // الأرقام الأرضية للاتصال فقط، وتفضل بشكل نص عادي من غير واتساب.
   const isPlainPhone = (phone) => plainPhoneNumbers.includes(String(phone || "").replace(/[^0-9]/g, ""));
   const iName = (i) => locName(lang, i);
   const iDesc = (i) => locDesc(lang, i.description);
@@ -164,6 +164,7 @@ export function Menu({ data }) {
       .filter(Boolean),
     total = lines.reduce((a, l) => a + l.unit * l.qty, 0),
     qty = lines.reduce((a, l) => a + l.qty, 0);
+  const { service, grandTotal } = orderTotals(total, { type: customer.type, table });
   // v28: debounce the search so each keystroke does not re-render the grid
   // (every re-render remounts photos and sends image requests again).
   const [deferredQuery, setDeferredQuery] = useState("");
@@ -681,9 +682,9 @@ export function Menu({ data }) {
                     {(b.phones || [b.phone]).filter(Boolean).map((phone, n) =>
                       isPlainPhone(phone) ? (
                         <div className="branch-actions branch-plain" key={n}>
-                          <span className="branch-number" dir="ltr">
+                          <a className="branch-number" href={"tel:" + phone.replace(/[^+0-9]/g, "")} dir="ltr">
                             {phone}
-                          </span>
+                          </a>
                         </div>
                       ) : (
                         <div className="branch-actions" key={n}>
@@ -763,7 +764,7 @@ export function Menu({ data }) {
             {t("viewCart")} <b>{qty}</b>
           </span>
           <strong>
-            {money(total)} {isEn ? "→" : "←"}
+            {money(grandTotal)} {isEn ? "→" : "←"}
           </strong>
         </button>
       )}
@@ -968,6 +969,18 @@ export function Menu({ data }) {
                 <span>{t("itemsTotal")}</span>
                 <b>{money(total)}</b>
               </div>
+              {service !== null && (
+                <>
+                  <div className="total">
+                    <span dir="ltr">{SERVICE_LABEL}</span>
+                    <b>{money(service)}</b>
+                  </div>
+                  <div className="total">
+                    <span>{t("totalWithService")}</span>
+                    <b>{money(grandTotal)}</b>
+                  </div>
+                </>
+              )}
               {/* تنبيه رسوم التوصيل ملوش لازمة في طلب ترابيزة (صالة)؛ بيفضل ظاهر للدليفري والتيك أواي */}
               {!table && <p className="notice">{s.deliveryDisclaimer}</p>}
               <form onSubmit={checkout}>
@@ -1000,7 +1013,7 @@ export function Menu({ data }) {
                 </div>
                 {table && (
                   <p className="notice">
-                    <b>{isEn ? "Table " + table : "ترابيزة " + table}</b>
+                    <b>{isEn ? "Table " + table : "طاولة " + table}</b>
                   </p>
                 )}
                 {[
