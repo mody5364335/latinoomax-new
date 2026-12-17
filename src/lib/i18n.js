@@ -88,6 +88,7 @@ const UI = {
   increase: ["زيادة {x}", "Increase {x}"],
   remove: ["حذف", "Remove"],
   itemsTotal: ["إجمالي الأصناف", "Items total"],
+  totalWithService: ["الإجمالي بعد الخدمة", "Total incl. service"],
   orderDetails: ["تفاصيل الطلب", "Order details"],
   unavailableNow: [" (غير متاح حالياً)", " (not available right now)"],
   waNote: [

@@ -2,6 +2,18 @@ import { money } from "./format.js";
 import { defaults } from "./defaults.js";
 
 const RLM = "\u200F";
+const SERVICE_PERCENT = 12;
+// "table" charges only dine-in table orders; "all" also charges delivery/takeaway.
+const SERVICE_SCOPE = "table";
+export const SERVICE_LABEL = `Service ${SERVICE_PERCENT}%`;
+
+export function orderTotals(subtotal, { type, table }) {
+  if (SERVICE_SCOPE !== "all" && !(type === "dineIn" && table)) return { service: null, grandTotal: subtotal };
+  // The amount is charged once on the items subtotal, rounded to the nearest piastre.
+  const subtotalPiastres = Math.round(subtotal * 100);
+  const servicePiastres = Math.round((subtotalPiastres * SERVICE_PERCENT) / 100);
+  return { service: servicePiastres / 100, grandTotal: (subtotalPiastres + servicePiastres) / 100 };
+}
 
 // اسم الصنف في الرسالة = نفس الاسم اللي العميل شايفه في المنيو.
 // المنيو بيعرض اسم المجموعة (group) + الحجم للبيتزا، بينما الحقل name في items.json اسم قديم بترتيب مقلوب
@@ -21,12 +33,13 @@ export function bidiSafeLine(text) {
 // رسالة الطلب على واتساب تكتب بالعربي في الحالتين، حتى لو الواجهة إنجليزي (قرار محمد 26 نوفمبر 2026).
 // اختيار الشطة يظهر على سطر الصنف: (حار) أو (عادي) للأصناف اللي عليها الاختيار.
 export function orderText(s, customer, lines, total) {
+  const { service, grandTotal } = orderTotals(total, customer);
   const spice = (l) => (l.spice == null ? "" : l.spice ? " (حار)" : " (عادي)");
   return [
     s.whatsappTitle,
     "نوع الطلب: " + (customer.type === "dineIn" ? s.dineInLabel : s.deliveryLabel),
     s.nameLabel + ": " + customer.name,
-    ...(customer.table ? ["ترابيزة: " + customer.table] : [s.addressLabel + ": " + customer.address]),
+    ...(customer.table ? ["طاولة: " + customer.table] : [s.addressLabel + ": " + customer.address]),
     s.phoneLabel + ": " + customer.phone,
     "",
     ...lines.flatMap((l, n) => [
@@ -38,6 +51,7 @@ export function orderText(s, customer, lines, total) {
       "",
     ]),
     `إجمالي الأصناف: ${money(total)}`,
+    ...(service === null ? [] : [`${SERVICE_LABEL}: ${money(service)}`, `الإجمالي بعد الخدمة: ${money(grandTotal)}`]),
     s.notesEnabled ? `${s.notesLabel}: ${customer.notes || "لا توجد"}` : "",
     "",
     customer.table ? "" : s.deliveryDisclaimer || defaults.deliveryDisclaimer,
