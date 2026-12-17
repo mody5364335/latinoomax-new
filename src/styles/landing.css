@@ -14,11 +14,16 @@
 .landing-btn.primary:hover{background:#f3cf7a;transform:translateY(-1px)}
 .landing-btn.ghost{min-height:50px;font-size:14px;background:#1a110b;border:1px solid #4a3320;color:#dccdb2}
 .landing-btn.ghost:hover{border-color:#e8b04a99;color:#f6ead6}
-.landing-social{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%;margin-top:10px}
-.social-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:64px;border:1px solid #4a3320;border-radius:12px;background:#1b120c;color:#c2b196;font-size:11px;font-weight:700;transition:border-color .18s,color .18s}
-.social-btn svg{width:19px;height:19px}
-a.social-btn:hover{border-color:#e8b04a;color:#e8b04a}
-.social-btn.is-soon{color:#9c8a71;opacity:.72}
+.landing-social{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin-top:10px}
+.social-btn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:80px;padding:15px 4px 13px;border:1px solid #e8b04a2e;border-radius:14px;background:none;transition:border-color .28s,background .28s,transform .12s}
+.social-mark{display:grid;place-items:center;width:24px;height:24px;color:#cbbb9f;transition:color .28s}
+.social-mark svg{display:block}
+.social-label{font-size:10px;font-weight:600;line-height:1;color:#94856e;transition:color .28s}
+a.social-btn:hover{border-color:#e8b04a80;background:#ffffff05}
+a.social-btn:hover .social-mark{color:#e8b04a}
+a.social-btn:hover .social-label{color:#cbbb9f}
+a.social-btn:active{transform:scale(.99)}
+.social-btn.is-soon{opacity:.62}
 .landing-soon-note{margin:9px 0 0;font-size:10px;line-height:1.9;color:#8a7960;text-align:center}
 .landing-btn.whatsapp{margin-top:10px;min-height:54px;font-size:15px;background:#1d130c;border:1px solid #e8b04a55;color:#e8b04a}
 .landing-btn.whatsapp:hover{border-color:#e8b04a;background:#241710}
@@ -48,8 +53,9 @@ a.call-row:hover{color:#e8b04a}
 .landing-actions{gap:10px}
 .landing-btn{min-height:56px;font-size:16px}
 .landing-social{gap:10px;margin-top:10px}
-.social-btn{min-height:64px;font-size:11.5px}
-.social-btn svg{width:20px;height:20px}
+.social-btn{min-height:84px}
+.social-mark{width:26px;height:26px}
+.social-label{font-size:10.5px}
 .landing-btn.whatsapp{min-height:56px;margin-top:10px}
 .call-row{padding:14px 6px;font-size:15px}
 .landing-address{margin-top:22px;font-size:12px}

@@ -3,6 +3,7 @@ import { bullMark } from "../assets/bullMark.js";
 import { qodraLockup } from "../assets/qodraLockup.js";
 import { defaults, plainPhoneNumbers } from "../lib/defaults.js";
 import { socials } from "../lib/socials.js";
+import { socialMarks } from "../lib/socialMarks.js";
 import { landingWhatsapp } from "../lib/contact.js";
 import { internationalPhone } from "../lib/order.js";
 import { Icon } from "./Icon.jsx";
@@ -17,33 +18,20 @@ const SOCIAL = [
   { key: "tiktok", label: "تيك توك" },
 ];
 
-function SocialIcon({ type }) {
+// مقاس كل علامة مضبوط على وزنها البصري، مش على صندوق واحد: قرص فيسبوك تقيل،
+// وانستجرام خطوط، وتيك توك أخف واحد، فكل واحدة ليها مقاسها عشان يبانوا نفس الحجم.
+const MARK_SIZE = { facebook: 19.5, instagram: 22, tiktok: 23 };
+
+function SocialMark({ type }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      fill="currentColor"
       aria-hidden="true"
+      focusable="false"
+      style={{ width: MARK_SIZE[type], height: MARK_SIZE[type] }}
     >
-      {type === "facebook" && (
-        <path d="M14.5 8.5H17V5.6h-2.6c-2.2 0-3.4 1.3-3.4 3.4v1.6H9v2.9h2v7h3v-7h2.3l.4-2.9H14v-1.2c0-.6.1-.9.5-.9z" />
-      )}
-      {type === "instagram" && (
-        <>
-          <rect x="3" y="3" width="18" height="18" rx="5" />
-          <circle cx="12" cy="12" r="4" />
-          <line x1="17.2" y1="6.8" x2="17.21" y2="6.8" />
-        </>
-      )}
-      {type === "tiktok" && (
-        <>
-          <path d="M14.2 3.5v10.6a3.6 3.6 0 1 1-3.1-3.57" />
-          <path d="M14.2 3.5c.5 2.3 2 3.7 4.3 3.95" />
-        </>
-      )}
+      <path d={socialMarks[type]} />
     </svg>
   );
 }
@@ -102,8 +90,10 @@ export function Landing() {
             const url = socials[key];
             const inner = (
               <>
-                <SocialIcon type={key} />
-                <span>{label}</span>
+                <span className="social-mark">
+                  <SocialMark type={key} />
+                </span>
+                <span className="social-label">{label}</span>
               </>
             );
             return url ? (
