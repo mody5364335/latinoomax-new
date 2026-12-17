@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import { money } from "../src/lib/format.js";
+import { orderTotals } from "../src/lib/order.js";
 
 // Fixes requested by Yousef (Dec 4, 2026):
 // 1) The cart must not empty before WhatsApp actually opens, and a saved copy
@@ -39,7 +41,7 @@ test("table mode has no delivery-fee notice and shows the table number", async (
   await page.locator(".floating").click();
   await expect(page.locator("dialog")).toBeVisible();
   await expect(page.getByText(DISCLAIMER, { exact: true })).toBeHidden();
-  await expect(page.getByText("ترابيزة 7")).toBeVisible();
+  await expect(page.getByText("طاولة 7")).toBeVisible();
 });
 
 test("delivery mode still shows the delivery-fee notice", async ({ page }) => {
@@ -47,6 +49,8 @@ test("delivery mode still shows the delivery-fee notice", async ({ page }) => {
   await addOneItem(page);
   await page.locator(".floating").click();
   await expect(page.getByText(DISCLAIMER, { exact: true })).toBeVisible();
+  await expect(page.getByText("Service 12%", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("رقم الهاتف للتواصل *", { exact: true })).toBeVisible();
 });
 
 test("ordering opens WhatsApp in the same tab and keeps a restorable copy", async ({ page }) => {
@@ -59,6 +63,9 @@ test("ordering opens WhatsApp in the same tab and keeps a restorable copy", asyn
   // Same-tab navigation to WhatsApp: no pop-up permission is ever involved.
   await expect(page).toHaveURL(/wa\.me/);
   await expect(page.locator("h1")).toHaveText("WhatsApp");
+  const message = new URL(page.url()).searchParams.get("text");
+  expect(message).toContain("رقم الهاتف للتواصل: 01012345678");
+  expect(message).not.toContain("Service 12%");
   // Coming back from WhatsApp: the cart is empty and the last order restores in one tap.
   await page.goBack();
   // The cart emptied as WhatsApp opened, with a saved copy in the browser.
@@ -87,4 +94,54 @@ test("if WhatsApp cannot load, the order stays restorable from the saved copy", 
   // A restored cart can be ordered again; the restore button disappears after one use.
   await page.locator(".clear-cart").click();
   await expect(page.getByRole("button", { name: "استرجاع آخر طلب" })).toBeHidden();
+});
+
+test("dine-in service rounds to the nearest piastre; delivery has no service", () => {
+  expect(orderTotals(155.55, { type: "dineIn", table: "7" })).toEqual({ service: 18.67, grandTotal: 174.22 });
+  expect(orderTotals(155.55, { type: "delivery" })).toEqual({ service: null, grandTotal: 155.55 });
+  expect(orderTotals(155.55, { type: "takeaway" })).toEqual({ service: null, grandTotal: 155.55 });
+  expect(orderTotals(155.55, { type: "dineIn" })).toEqual({ service: null, grandTotal: 155.55 });
+});
+
+test("table 7 stays dine-in, with required phone and matching service totals in the cart and WhatsApp", async ({
+  page,
+}) => {
+  await page.route("https://wa.me/**", (route) => route.fulfill({ body: "WhatsApp test" }));
+  await page.goto("/menu.html?table=7");
+  await addOneItem(page);
+  await page.locator(".floating").click();
+  await expect(page.locator("input[name=type][value=dineIn]")).toBeChecked();
+  await expect(page.locator("input[name=type][value=delivery]")).toBeDisabled();
+  await expect(page.getByLabel("رقم الهاتف للتواصل *", { exact: true })).toBeVisible();
+  const rows = page.locator("dialog .total");
+  await expect(rows).toHaveCount(3);
+  const [subtotal, service, total] = await rows.locator("b").allTextContents();
+  const decimal = (price) =>
+    Number(
+      price
+        .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace("٫", ".")
+        .replace(/[^\d.]/g, "")
+    );
+  const expected = orderTotals(decimal(subtotal), { type: "dineIn", table: "7" });
+  expect(service).toBe(money(expected.service));
+  expect(total).toBe(money(expected.grandTotal));
+  await page.fill("input[name=name]", "Test");
+  await page.fill("input[name=phone]", "01012345678");
+  const request = page.waitForRequest("https://wa.me/**");
+  await page.getByRole("button", { name: "متابعة على واتساب" }).click();
+  const url = new URL((await request).url());
+  const text = url.searchParams.get("text");
+  expect(url.pathname).toBe("/201040580225");
+  expect(text).toContain("نوع الطلب: صالة\nالاسم: Test\nطاولة: 7\nرقم الهاتف للتواصل: 01012345678");
+  expect(text).toContain(`إجمالي الأصناف: ${subtotal}\nService 12%: ${service}\nالإجمالي بعد الخدمة: ${total}`);
+  expect(text).not.toContain(DISCLAIMER);
+});
+
+test("the landline has a plain phone link and no WhatsApp icon", async ({ page }) => {
+  await page.goto("/menu.html");
+  const row = page.locator(".branch-plain");
+  await expect(row.getByRole("link", { name: "0553967280" })).toHaveAttribute("href", "tel:0553967280");
+  await expect(row.locator("svg, .branch-whatsapp, .branch-call")).toHaveCount(0);
+  await expect(page.locator(".branch-whatsapp")).toHaveCount(2);
 });
