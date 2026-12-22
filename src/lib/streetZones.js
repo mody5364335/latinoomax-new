@@ -8,7 +8,7 @@ import { norm } from "./format.js";
 export const LAT_M = 111320;
 const cosLat = (lat) => Math.cos((lat * Math.PI) / 180);
 
-let BUILDINGS = null, CENTROIDS = null, STREETS = null, SEGINDEX = null, JUNC = null;
+let BUILDINGS = null, CENTROIDS = null, STREETS = null, SEGINDEX = null, JUNC = null, SEGS = null;
 
 export function hasStreetData() {
   return !!(BUILDINGS && STREETS);
@@ -16,13 +16,17 @@ export function hasStreetData() {
 
 export async function loadStreetData(base = "./") {
   if (BUILDINGS && STREETS) return true;
-  const [b, s] = await Promise.all([
+  const [b, s, g] = await Promise.all([
     fetch(base + "assets/faqus-buildings.json").then((r) => {
       if (!r.ok) throw Error("buildings " + r.status);
       return r.json();
     }),
     fetch(base + "assets/faqus-streets.json").then((r) => {
       if (!r.ok) throw Error("streets " + r.status);
+      return r.json();
+    }),
+    fetch(base + "assets/faqus-segments.json").then((r) => {
+      if (!r.ok) throw Error("segments " + r.status);
       return r.json();
     }),
   ]);
@@ -33,6 +37,15 @@ export async function loadStreetData(base = "./") {
     return [la / poly.length, ln / poly.length];
   });
   STREETS = s.streets;
+  SEGS = g.segs.map((row, id) => {
+    const pts = [];
+    for (let i = 2; i < row.length; i += 2) pts.push([row[i], row[i + 1]]);
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += distPointSeg(pts[i - 1], pts[i], pts[i]) || 0;
+    let la = 0, ln = 0;
+    for (const q of pts) { la += q[0]; ln += q[1]; }
+    return { id, name: g.names[row[0]] || "", type: g.types[row[1]] || "", pts, len, mid: [la / pts.length, ln / pts.length] };
+  });
   SEGINDEX = null;
   JUNC = null;
   buildSegIndex();
@@ -947,4 +960,43 @@ export function ringsOverlap(a, b) {
   for (let i = 0; i < n; i++)
     for (let j = 0; j < m; j++) if (seg(a[i], a[(i + 1) % n], b[j], b[(j + 1) % m])) return true;
   return false;
+}
+
+// ===== الوحدة الجديدة: قطعة الشارع بين تقاطعين =====
+export const segments = () => SEGS || [];
+
+export function segmentById(id) {
+  return SEGS ? SEGS[id] : null;
+}
+
+// أقرب قطعة شارع لنقطة، بحد أقصى بالأمتار.
+export function segmentNear(lat, lng, tolM = 30) {
+  if (!SEGS) return null;
+  let best = null, bestD = Infinity;
+  for (const sg of SEGS) {
+    const d = distToLine([lat, lng], sg.pts);
+    if (d < bestD) { bestD = d; best = sg; }
+  }
+  return bestD <= tolM ? best : null;
+}
+
+// الشكل المشتق من مجموعة شوارع: بنلف حول الشوارع بعرض بسيط يغطي البيوت اللي عليها.
+export function segmentsToPolygon(ids, bandM = 26) {
+  if (!SEGS || !ids || !ids.length) return null;
+  const segs = [];
+  for (const id of ids) {
+    const sg = SEGS[id];
+    if (sg) segs.push(sg.pts);
+  }
+  if (!segs.length) return null;
+  const res = corridorRing(segs, bandM, []);
+  return res.ring || null;
+}
+
+// كل الشوارع اللي بتتقاطع مع شكل المنطقة (للتحقق وللاسم على الحدود)
+export function segmentsInsideRing(ring) {
+  if (!SEGS || !ring) return [];
+  const out = [];
+  for (const sg of SEGS) if (pointInRing(sg.mid[0], sg.mid[1], ring)) out.push(sg.id);
+  return out;
 }

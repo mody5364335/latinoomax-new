@@ -1,178 +1,218 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { arNum, money } from "../../lib/format.js";
+import { money } from "../../lib/format.js";
 import { siteBase } from "../../lib/load.js";
 import { MapCanvas } from "./MapCanvas.jsx";
 import { MoneyInput, toArabicDigits, toLatinDigits } from "./MoneyInput.jsx";
 import { zoneColors, zonesCenter } from "../../lib/zones.js";
 import {
-  autoArea,
   buildings,
   centroids,
-  corridorRing,
   loadStreetData,
-  pickWholeStreet,
-  pointInRing,
-  ringAreaM2,
-  ringsOverlap,
-  ringSelfIntersects,
-  searchStreets,
-  snapRingToStreets,
+  segmentById,
+  segmentNear,
+  segments,
+  segmentsToPolygon,
 } from "../../lib/streetZones.js";
 
-// محرر مناطق التوصيل بثلاث أوضاع:
-// تلقائي: تدوس على أي حتة، يختار الكتلة المبنية اللي حواليها ويمدها لحد حدودها.
-// يدوي: تدوس على الشارع، ياخد الشارع كله بالطول مع نطاق حواليه، والبيوت اللي جوه النطاق بس.
-// رسم: بترسم الحدود بإيدك، والخط بيتثبت على الشارع لما يعدّي جنبه.
+// محرر مناطق التوصيل: الوحدة هي قطعة الشارع بين تقاطعين، مش الشكل.
+// المنطقة = مجموعة شوارع. الشكل اللي بيتعرض على الخريطة وفي السلة مشتق من الشوارع،
+// ومحدش بيعدّل فيه. كل تعديل: ضيف شارع أو شيل شارع، وبعدين احفظ أو الغِ.
+
 export function StreetZones({ zones, updateZones, setErr }) {
+  const list = zones.zones || [];
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState("auto");
-  const [viewKey, setViewKey] = useState(0);
-  const [picks, setPicks] = useState([]);
+  const [openId, setOpenId] = useState("");
+  const [draft, setDraft] = useState(null);
+  const [tool, setTool] = useState("add");
   const [history, setHistory] = useState([]);
-  const [band, setBand] = useState(40);
-  const [auto, setAuto] = useState(null);
-  const [drawn, setDrawn] = useState(null);
-  const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
-  const [selected, setSelected] = useState("");
+  const [card, setCard] = useState(null);
   const [hint, setHint] = useState("");
   const [focus, setFocus] = useState(null);
-  const [search, setSearch] = useState("");
-  const [fitKey, setFitKey] = useState(0);
   const [redraw, setRedraw] = useState(0);
-
-  const list = zones.zones;
-  const taken = useMemo(() => list.map((z) => z.polygon), [list]);
+  const [fitKey, setFitKey] = useState(0);
+  const [viewKey, setViewKey] = useState(0);
 
   useEffect(() => {
     let alive = true;
     loadStreetData(siteBase())
       .then(() => alive && (setReady(true), setLoading(false)))
-      .catch(() => alive && (setLoading(false), setHint("تعذر تحميل بيانات الشوارع والبيوت. تحقق من الاتصال ثم أعد المحاولة.")));
+      .catch(() => alive && (setLoading(false), setHint("تعذر تحميل بيانات الشوارع. تحقق من الاتصال ثم أعد المحاولة.")));
     return () => {
       alive = false;
     };
   }, []);
 
-  // الشكل المتوقع: من الشوارع المختارة (يدوي) أو من النقطة (تلقائي)
-  const shape = useMemo(() => {
-    if (!ready) return { ring: null, note: "" };
-    if (mode === "auto") return { ring: auto?.ring || null, note: "" };
-    if (mode === "draw") return { ring: drawn?.ring || null, note: drawn?.note || "" };
-    if (!picks.length) return { ring: null, note: "" };
-    const segs = [];
-    for (const p of picks) for (const s of p.segs) segs.push(s);
-    const res = corridorRing(segs, band, taken);
-    if (res.ring) return { ring: res.ring, note: "" };
-    return {
-      ring: null,
-      note: res.empty
-        ? "الجزء اللي على الشارع ده داخل منطقة محفوظة بالفعل، فمفيش جزء جديد يتحدد."
-        : "تعذر رسم نطاق الشارع ده. جرّب شارع تاني أو قلّل النطاق.",
-    };
-  }, [ready, mode, auto, drawn, picks, band, taken]);
-  const preview = shape.ring;
+  // شكل المنطقة المشتق من شوارعها
+  const polyOf = useCallback((ids) => segmentsToPolygon(ids), []);
 
-  const insideZone = useMemo(() => {
-    const pt = mode === "auto" ? auto?.tap : picks.length ? picks[picks.length - 1].tap : null;
-    if (!pt) return null;
-    for (const z of list) if (pointInRing(pt[0], pt[1], z.polygon)) return z.name;
-    return null;
-  }, [mode, auto, picks, list]);
+  const draftPoly = useMemo(() => {
+    if (!draft || !draft.streetIds.length) return null;
+    return polyOf(draft.streetIds);
+  }, [draft, polyOf]);
 
-  function tap(point) {
-    setErr("");
+  const draftCount = draft ? draft.streetIds.length : 0;
+  const dirty =
+    !!draft &&
+    (draft.id === "" ||
+      draft.name !== (list.find((z) => z.id === draft.id)?.name || "") ||
+      draft.price !== (list.find((z) => z.id === draft.id)?.price ?? "") ||
+      draft.streetIds.join(",") !== ((list.find((z) => z.id === draft.id)?.streetIds) || []).join(",") ||
+      draft.transfers.length > 0);
+
+  function startNew() {
+    setOpenId("new");
+    setDraft({ id: "", name: "", price: "", streetIds: [], transfers: [] });
+    setHistory([]);
+    setCard(null);
     setHint("");
-    if (mode === "auto") {
-      const res = autoArea(point, taken);
-      if (res.empty) return setHint("مفيش منطقة مبنية قريبة من النقطة دي.");
-      if (res.failed) return setHint("تعذر تكوين المنطقة من النقطة دي. جرّب نقطة تانية.");
-      setAuto({ ...res, tap: point });
-      if (!name && res.label) setName(res.label);
-      setFocus(point);
-      return;
-    }
-    const pick = pickWholeStreet(point, 60);
-    if (!pick) return setHint("مفيش شارع قريب من النقطة دي. قرّب الخريطة وحاول تاني.");
-    setHistory((h) => [...h.slice(-19), picks]);
-    setPicks((prev) => {
-      if (prev.some((p) => p.name === pick.name && pick.name)) return prev;
-      return [...prev, pick];
-    });
-    setFocus(point);
-    setRedraw((n) => n + 1);
+    setTool("add");
+    setViewKey((n) => n + 1);
   }
 
-  function stroke(pts) {
+  function openZone(z) {
+    setOpenId(z.id);
+    setDraft({
+      id: z.id,
+      name: z.name,
+      price: z.price,
+      streetIds: [...(z.streetIds || [])],
+      transfers: [],
+    });
+    setHistory([]);
+    setCard(null);
     setHint("");
-    const ring = snapRingToStreets(pts, 20);
-    if (!ring || ring.length < 3) return setHint("الرسم صغير قوي. ارسم حدود أوسع شوية.");
-    if (ringSelfIntersects(ring)) return setHint("الخط بيتقاطع مع نفسه. ارسم حدود من غير ما الخط يعدّي على نفسه.");
-    if (ringAreaM2(ring) < 8000) return setHint("المساحة دي صغيرة جداً للتوصيل. ارسم حدود أوسع.");
-    const clash = list.find((z) => ringsOverlap(ring, z.polygon));
-    setDrawn({ ring, clash: clash ? clash.name : "" });
+    setTool("add");
+    setFocus(null);
+    setFitKey((n) => n + 1);
+  }
+
+  function closeEditor() {
+    setOpenId("");
+    setDraft(null);
+    setHistory([]);
+    setHint("");
+    setCard(null);
+  }
+
+  function pushHistory(ids) {
+    setHistory((h) => [...h.slice(-29), ids]);
+  }
+
+  function addSegment(sg) {
+    if (!draft) return;
+    if (draft.streetIds.includes(sg.id)) return;
+    // الشارع في منطقة تانية؟ بنسأله قبل ما ننقله
+    const owner = list.find((z) => z.id !== draft.id && (z.streetIds || []).includes(sg.id));
+    if (owner) {
+      const rest = (owner.streetIds || []).filter((x) => x !== sg.id);
+      if (!rest.length) {
+        setHint(`«${sg.name}» آخر شارع في منطقة «${owner.name}». ضيف شارع تاني للمنطقة دي الأول.`);
+        return;
+      }
+      if (!confirm(`«${sg.name}» في منطقة «${owner.name}» (${owner.price} ج.م). تنقله للمنطقة دي؟`)) return;
+      setDraft((d) => ({
+        ...d,
+        streetIds: [...d.streetIds, sg.id],
+        transfers: [...d.transfers, { zoneId: owner.id, segId: sg.id }],
+      }));
+      setHint(`هيتنقل من «${owner.name}» لما تحفظ.`);
+      return;
+    }
+    setDraft((d) => ({ ...d, streetIds: [...d.streetIds, sg.id] }));
+  }
+
+  function removeSegment(sg) {
+    if (!draft) return;
+    if (!draft.streetIds.includes(sg.id)) return;
+    if (draft.streetIds.length === 1) {
+      setHint("المنطقة لازم يبقى فيها شارع واحد على الأقل.");
+      return;
+    }
+    setDraft((d) => ({ ...d, streetIds: d.streetIds.filter((x) => x !== sg.id) }));
+  }
+
+  function tap(point) {
+    setHint("");
+    const sg = segmentNear(point[0], point[1], 35);
+    if (!sg) {
+      setHint("مفيش شارع جنب النقطة دي. قرّب الخريطة واختار الشارع نفسه.");
+      return;
+    }
+    if (!draft) {
+      setCard(sg);
+      return;
+    }
+    setCard(null);
+    pushHistory(draft.streetIds);
+    if (tool === "add") addSegment(sg);
+    else removeSegment(sg);
   }
 
   function undo() {
-    if (mode === "draw") return setDrawn(null);
-    if (mode === "auto") return setAuto(null);
-    if (!history.length) return;
-    setPicks(history[history.length - 1]);
+    if (!history.length || !draft) return;
+    const last = history[history.length - 1];
+    setDraft((d) => ({ ...d, streetIds: last, transfers: d.transfers }));
     setHistory((h) => h.slice(0, -1));
     setRedraw((n) => n + 1);
   }
 
-  const canSave = !!preview && !drawn?.clash && name.trim().length > 0 && price !== "" && !loading;
-
-  function save(e) {
-    e.preventDefault();
+  function save() {
     setErr("");
-    if (!preview) return setHint("حدد المنطقة الأول.");
-    if (list.some((z) => z.name === name.trim())) return setErr("يوجد منطقة بنفس الاسم");
+    if (!draft) return;
+    const name = draft.name.trim();
+    if (!name) return setErr("اكتب اسم المنطقة");
+    if (list.some((z) => z.id !== draft.id && z.name === name)) return setErr("يوجد منطقة بنفس الاسم");
+    if (!draft.streetIds.length) return setErr("اختار شارع واحد على الأقل");
+    const polygon = polyOf(draft.streetIds);
+    if (!polygon) return setErr("تعذر تكوين شكل المنطقة من الشوارع المختارة");
+    const price = Math.max(0, Number(draft.price) || 0);
+    const id = draft.id || "z" + Date.now().toString(36);
+    const next = list.map((z) => {
+      if (z.id === id) return z;
+      const drop = draft.transfers.filter((t) => t.zoneId === z.id).map((t) => t.segId);
+      if (!drop.length) return z;
+      const ids = (z.streetIds || []).filter((x) => !drop.includes(x));
+      return { ...z, streetIds: ids, polygon: polyOf(ids) || z.polygon };
+    });
     const zone = {
-      id: "z" + Date.now().toString(36),
-      name: name.trim(),
-      price: Math.max(0, Number(price) || 0),
-      polygon: preview,
-      color: zoneColors[list.length % zoneColors.length],
+      id,
+      name,
+      price,
+      color: list.find((z) => z.id === id)?.color || zoneColors[list.length % zoneColors.length],
+      streetIds: draft.streetIds,
+      polygon,
     };
-    updateZones({ ...zones, zones: [...list, zone] });
-    setSelected(zone.id);
-    setPicks([]);
-    setHistory([]);
-    setAuto(null);
-    setDrawn(null);
-    setName("");
-    setPrice("");
-    setHint("");
+    const exists = next.some((z) => z.id === id);
+    updateZones({ ...zones, zones: exists ? next.map((z) => (z.id === id ? zone : z)) : [...next, zone] });
+    closeEditor();
     setFitKey((n) => n + 1);
   }
 
   function removeZone(z) {
     if (!confirm("حذف منطقة " + z.name + "؟")) return;
     updateZones({ ...zones, zones: list.filter((x) => x.id !== z.id) });
-    setSelected("");
+    if (openId === z.id) closeEditor();
   }
-  const saveZone = (z) => updateZones({ ...zones, zones: list.map((x) => (x.id === z.id ? z : x)) });
 
-  const results = useMemo(() => (ready ? searchStreets(search, 6) : []), [ready, search]);
+  const center = focus || zonesCenter(list, zones.shop);
 
+  const polys = list
+    .filter((z) => z.id !== openId)
+    .map((z, n) => ({ ...z, color: z.color || zoneColors[n % zoneColors.length], active: false, dim: !!draft }));
+  if (draftPoly) polys.push({ id: "draft", polygon: draftPoly, color: "#e8b04a", active: true });
+
+  // رسم الشوارع فوق الخريطة: شوارع المنطقة المفتوحة واضحة، والباقي باهت
   const draw = useCallback(
     (ctx, api) => {
       if (!ready) return;
-      const { px, zoom, bbox } = api;
+      const { px, zoom } = api;
       if (zoom >= 15) {
-        const all = buildings(), pts = centroids();
+        const all = buildings();
         ctx.fillStyle = "#241811";
         ctx.strokeStyle = "#4a3728";
         ctx.lineWidth = 0.5;
-        let n = 0;
-        for (let i = 0; i < pts.length && n < 1400; i++) {
-          const c = pts[i];
-          if (c[0] < bbox.s || c[0] > bbox.n || c[1] < bbox.w || c[1] > bbox.e) continue;
-          n++;
-          const poly = all[i];
+        for (const poly of all) {
           ctx.beginPath();
           for (let k = 0; k < poly.length; k++) {
             const [x, y] = px(poly[k][0], poly[k][1]);
@@ -183,82 +223,86 @@ export function StreetZones({ zones, updateZones, setErr }) {
           ctx.stroke();
         }
       }
-      if (mode === "street") {
+      const segs = segments();
+      const draftIds = draft ? new Set(draft.streetIds) : null;
+      ctx.lineCap = "round";
+      for (const z of list) {
+        if (draft && z.id === openId) continue;
+        ctx.strokeStyle = (z.color || "#e8b04a") + (draft ? "55" : "cc");
+        ctx.lineWidth = draft ? 2 : 4;
+        for (const id of z.streetIds || []) {
+          const sg = segs[id];
+          if (!sg) continue;
+          ctx.beginPath();
+          sg.pts.forEach((q, i) => {
+            const [x, y] = px(q[0], q[1]);
+            i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          });
+          ctx.stroke();
+        }
+      }
+      if (draftIds) {
         ctx.strokeStyle = "#e8b04a";
-        ctx.lineWidth = 4;
-        ctx.lineCap = "round";
-        for (const p of picks)
-          for (const seg of p.segs) {
-            ctx.beginPath();
-            seg.forEach((q, i) => {
-              const [x, y] = px(q[0], q[1]);
-              i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-            });
-            ctx.stroke();
-          }
+        ctx.lineWidth = 5;
+        for (const id of draftIds) {
+          const sg = segs[id];
+          if (!sg) continue;
+          ctx.beginPath();
+          sg.pts.forEach((q, i) => {
+            const [x, y] = px(q[0], q[1]);
+            i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+          });
+          ctx.stroke();
+        }
+      }
+      if (card) {
+        ctx.strokeStyle = "#f6ead6";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        card.pts.forEach((q, i) => {
+          const [x, y] = px(q[0], q[1]);
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        });
+        ctx.stroke();
       }
     },
-    [ready, picks, mode]
+    [ready, list, draft, openId, card, redraw]
   );
 
-  const center = focus || zonesCenter(list, zones.shop);
-  const polys = list.map((z, n) => ({ ...z, color: z.color || zoneColors[n % zoneColors.length], active: z.id === selected }));
-  if (preview) polys.push({ id: "preview", polygon: preview, color: "#f6ead6", active: true });
+  const savedZoneOfSegment = (id) => list.find((z) => (z.streetIds || []).includes(id));
 
   return (
     <div className="zones-layout">
       <div className="map-wrap">
         <div className="draw-bar">
-          <div className="seg">
-            <button className={mode === "auto" ? "on" : ""} onClick={() => { setMode("auto"); setPicks([]); setDrawn(null); setHint(""); setFocus(null); setViewKey((n) => n + 1); }}>
-              تلقائي
-            </button>
-            <button className={mode === "street" ? "on" : ""} onClick={() => { setMode("street"); setAuto(null); setDrawn(null); setHint(""); setFocus(null); setViewKey((n) => n + 1); }}>
-              يدوي بالشوارع
-            </button>
-            <button className={mode === "draw" ? "on" : ""} onClick={() => { setMode("draw"); setAuto(null); setPicks([]); setHint(""); setFocus(null); setViewKey((n) => n + 1); }}>
-              رسم باليد
-            </button>
-          </div>
-          {mode === "street" && (
+          {draft ? (
             <>
-              <div className="street-search">
-                <input placeholder="ابحث عن شارع بالاسم" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="بحث عن شارع" />
-                {results.length > 0 && (
-                  <ul>
-                    {results.map((r) => (
-                      <li key={r.name}>
-                        <button onClick={() => { setSearch(""); tap([r.lat, r.lng]); }}>{r.name}</button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              <div className="seg">
+                <button className={tool === "add" ? "on" : ""} onClick={() => setTool("add")}>إضافة</button>
+                <button className={tool === "remove" ? "on" : ""} onClick={() => setTool("remove")}>إزالة</button>
               </div>
-              <div className="radius">
-                <button className="ghost" onClick={() => setBand((b) => Math.max(20, b - 10))} aria-label="نطاق أضيق">−</button>
-                <span dir="ltr">{toArabicDigits(band)} م</span>
-                <button className="ghost" onClick={() => setBand((b) => Math.min(90, b + 10))} aria-label="نطاق أوسع">+</button>
-              </div>
+              <span className="muted">
+                {tool === "add" ? "دوس على شارع رمادي يضاف، أو اسحب على كذا شارع." : "دوس على شارع ملوّن يتشال من المنطقة."}
+              </span>
+              <button className="ghost" onClick={undo} disabled={!history.length}>تراجع</button>
+              <button className="ghost" onClick={closeEditor}>إلغاء</button>
             </>
+          ) : (
+            <span className="muted">
+              {card
+                ? "الشارع اتحدد. ضيفه لمنطقة أو ابدأ منطقة جديدة منه."
+                : "دوس على أي شارع في الخريطة تختاره. كل منطقة بتبقى مجموعة شوارع."}
+            </span>
           )}
-          <button className="ghost" onClick={undo} disabled={mode === "auto" ? !auto : mode === "draw" ? !drawn : !history.length}>تراجع</button>
-          <button
-            className="ghost"
-            onClick={() => { setPicks([]); setHistory([]); setAuto(null); setDrawn(null); setHint(""); setRedraw((n) => n + 1); }}
-            disabled={mode === "auto" ? !auto : mode === "draw" ? !drawn : !picks.length}
-          >
-            مسح التحديد
-          </button>
+          <button className="ghost" onClick={() => setFitKey((n) => n + 1)}>عرض الكل</button>
         </div>
 
         <MapCanvas
           center={center}
-          zoom={mode === "auto" ? 14 : 15}
+          zoom={draft ? 16 : 15}
           polygons={polys}
           markers={[{ lat: zones.shop.lat, lng: zones.shop.lng, kind: "shop", label: "الفرع" }]}
           onPick={tap}
-          freehand={mode === "draw"}
-          onStroke={stroke}
           draw={draw}
           drawKey={redraw}
           fitKey={fitKey}
@@ -267,88 +311,94 @@ export function StreetZones({ zones, updateZones, setErr }) {
           drawing
         />
 
+        {card && !draft && (
+          <div className="seg-card">
+            <b>{card.name || "شارع بدون اسم"}</b>
+            <small className="muted">
+              {savedZoneOfSegment(card.id) ? `داخل منطقة «${savedZoneOfSegment(card.id).name}»` : "مش في أي منطقة"}
+            </small>
+            <div className="seg-card-actions">
+              <button
+                className="primary small"
+                onClick={() => {
+                  setOpenId("new");
+                  setDraft({ id: "", name: card.name || "", price: "", streetIds: [card.id], transfers: [] });
+                  setHistory([]);
+                  setCard(null);
+                }}
+              >
+                منطقة جديدة من هنا
+              </button>
+              <select
+                value=""
+                onChange={(e) => {
+                  const z = list.find((x) => x.id === e.target.value);
+                  if (!z) return;
+                  openZone(z);
+                  setDraft((d) => ({ ...d, streetIds: [...d.streetIds, card.id] }));
+                  setCard(null);
+                }}
+              >
+                <option value="">ضيفه لمنطقة…</option>
+                {list.map((z) => (
+                  <option key={z.id} value={z.id}>{z.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
+
         <div className="map-tools">
-          <button className="ghost" onClick={() => setFitKey((n) => n + 1)}>عرض الكل</button>
           <span className="muted">موقع الفرع: <span dir="ltr">{zones.shop.lat.toFixed(4)}, {zones.shop.lng.toFixed(4)}</span></span>
         </div>
       </div>
 
       <aside className="zone-list">
-        <form className="zone-form" onSubmit={save}>
-          <b>منطقة جديدة</b>
-          <p className="muted">
-            {mode === "auto"
-              ? "اضغط على أي مكان في الخريطة، والمنطقة بتتحدد تلقائياً مع الكتلة المبنية اللي حواليه."
-              : mode === "draw"
-                ? "ارسم الحدود بإيدك على الخريطة (بالماوس أو بالإصبع) وسيب لما تخلص، والشكل بيقفل لوحده. الخط بيتثبت على الشارع لما يعدّي جنبه."
-                : "اضغط على الشارع، بيتحدد الشارع كله بالطول مع نطاق حواليه، والبيوت اللي جوه النطاق بس."}
-          </p>
-          <label className="field">
-            اسم المنطقة
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: الديدامون" />
-          </label>
-          <label className="field">
-            سعر التوصيل (ج.م)
-            <MoneyInput value={price} onChange={setPrice} placeholder="١٥" />
-          </label>
-          {drawn?.clash && (
-            <p className="warn">الحدود دي بتدخل على منطقة «{drawn.clash}». ما ينفعش منطقتين يتداخلوا، قرّب الحدود من برّه.</p>
-          )}
-          {insideZone && <p className="warn">النقطة المختارة داخل منطقة «{insideZone}» بالفعل، والجزء المتداخل سيُستبعد.</p>}
-          {hint && <p className="warn">{hint}</p>}
-          <div className="sheet-actions">
-            <button className="primary small" disabled={!canSave}>حفظ المنطقة</button>
-          </div>
-        </form>
-
-        {mode === "street" && picks.length > 0 && (
-          <div className="picks">
-            <b>الشوارع المختارة</b>
-            {shape.note && <p className="warn">{shape.note}</p>}
-            {picks.map((p, i) => (
-              <div className="pick-row" key={i}>
-                <span>{p.name || "شارع بدون اسم"}</span>
-                <button className="ghost" aria-label="إزالة الشارع" onClick={() => { setHistory((h) => [...h, picks]); setPicks((prev) => prev.filter((_, n) => n !== i)); setRedraw((n) => n + 1); }}>✕</button>
-              </div>
-            ))}
+        {draft ? (
+          <form className="zone-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+            <b>{draft.id ? "تعديل منطقة" : "منطقة جديدة"}</b>
+            <p className="muted">
+              المنطقة بتبقى مجموعة شوارع. ضيف أو شيل شوارع من الخريطة، والشكل والسعر بيتغيروا قدامك قبل الحفظ.
+            </p>
+            <label className="field">
+              اسم المنطقة
+              <input value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} placeholder="مثال: الديدامون" />
+            </label>
+            <label className="field">
+              سعر التوصيل (ج.م)
+              <MoneyInput value={draft.price} onChange={(v) => setDraft((d) => ({ ...d, price: v }))} placeholder="١٥" />
+            </label>
+            <p className="muted">{draftCount ? `${toArabicDigits(draftCount)} شارع مختار` : "لسه مفيش شوارع مختارة"}</p>
+            {hint && <p className="warn">{hint}</p>}
+            <div className="sheet-actions">
+              <button className="primary small" disabled={!dirty || !draft.streetIds.length}>حفظ المنطقة</button>
+              <button type="button" className="ghost" onClick={closeEditor}>إلغاء</button>
+            </div>
+          </form>
+        ) : (
+          <div className="zone-form">
+            <b>مناطق التوصيل</b>
+            <p className="muted">دوس على منطقة تعدّلها، أو ابدأ منطقة جديدة.</p>
+            <button className="primary small" onClick={startNew}>+ منطقة جديدة</button>
           </div>
         )}
 
         {list.map((z, n) => (
-          <div className={"zone-row" + (z.id === selected ? " active" : "")} key={z.id}>
-            <button className="zone-main" onClick={() => setSelected(z.id === selected ? "" : z.id)}>
+          <div className={"zone-row" + (z.id === openId ? " active" : "")} key={z.id}>
+            <button className="zone-main" onClick={() => (openId === z.id ? closeEditor() : openZone(z))}>
               <i style={{ background: z.color || zoneColors[n % zoneColors.length] }} />
               <span>{z.name}</span>
               <b>{money(z.price)}</b>
             </button>
-            {z.id === selected && (
-              <div className="zone-edit">
-                <label className="field">
-                  اسم المنطقة
-                  <input defaultValue={z.name} onBlur={(e) => {
-                    const v = e.target.value.trim();
-                    if (!v || v === z.name) return;
-                    if (list.some((x) => x.id !== z.id && x.name === v)) { setErr("يوجد منطقة بنفس الاسم"); e.target.value = z.name; return; }
-                    saveZone({ ...z, name: v });
-                  }} />
-                </label>
-                <label className="field">
-                  سعر التوصيل (ج.م)
-                  <input type="text" inputMode="decimal" defaultValue={toArabicDigits(z.price)} onBlur={(e) => {
-                    const v = Math.max(0, Number(toLatinDigits(e.target.value)) || 0);
-                    if (v !== z.price) saveZone({ ...z, price: v });
-                  }} />
-                </label>
-                <div className="sheet-actions">
-                  <button className="danger" onClick={() => removeZone(z)}>حذف المنطقة</button>
-                </div>
-              </div>
+            <small className="muted">{toArabicDigits((z.streetIds || []).length)} شارع</small>
+            {openId === z.id && (
+              <button className="ghost" onClick={() => removeZone(z)}>حذف المنطقة</button>
             )}
           </div>
         ))}
 
-        <p className="foot-note">
-          المنطقة تُحفظ في <code>zones.json</code>. العميل يحدد موقعه في السلة فتظهر له رسوم منطقته وتُضاف إلى رسالة واتساب.
+        <p className="zone-note">
+          الشكل اللي على الخريطة وفي السلة بيتحسب من الشوارع المختارة، فحدود أي منطقة بتبقى شارع حقيقي.
         </p>
       </aside>
     </div>

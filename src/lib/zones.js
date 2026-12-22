@@ -23,6 +23,7 @@ export function validZones(d) {
       name: String(z.name || "منطقة " + (n + 1)).trim(),
       price: Math.max(0, Number(z.price) || 0),
       polygon: z.polygon.map((p) => [Number(p[0]), Number(p[1])]),
+      streetIds: Array.isArray(z.streetIds) ? z.streetIds.map(Number).filter((x) => Number.isFinite(x)) : [],
       color: z.color || "",
     }));
   out.enabled = out.enabled !== false;
