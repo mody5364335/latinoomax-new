@@ -7,6 +7,8 @@ import { zoneColors, zonesCenter } from "../../lib/zones.js";
 import {
   buildings,
   centroids,
+  distM,
+  extendCandidates,
   loadStreetData,
   segmentById,
   segmentNear,
@@ -50,6 +52,8 @@ export function StreetZones({ zones, updateZones, setErr }) {
     if (!draft || !draft.streetIds.length) return null;
     return polyOf(draft.streetIds);
   }, [draft, polyOf]);
+
+  const handles = useMemo(() => (draft ? extendCandidates(draft.streetIds) : []), [draft]);
 
   const draftCount = draft ? draft.streetIds.length : 0;
   const dirty =
@@ -134,6 +138,14 @@ export function StreetZones({ zones, updateZones, setErr }) {
 
   function tap(point) {
     setHint("");
+    if (draft && tool === "add") {
+      const h = handles.find((x) => distM(point, x.at) <= 22);
+      if (h) {
+        pushHistory(draft.streetIds);
+        addSegment(segmentById(h.to));
+        return;
+      }
+    }
     const sg = segmentNear(point[0], point[1], 35);
     if (!sg) {
       setHint("مفيش شارع جنب النقطة دي. قرّب الخريطة واختار الشارع نفسه.");
@@ -145,6 +157,15 @@ export function StreetZones({ zones, updateZones, setErr }) {
     }
     setCard(null);
     pushHistory(draft.streetIds);
+    if (tool === "add") addSegment(sg);
+    else removeSegment(sg);
+  }
+
+  // السحب على الخريطة: كل شارع بيعدي عليه الصباع بيتضاف أو بيتشال
+  function paintAt(point) {
+    if (!draft) return;
+    const sg = segmentNear(point[0], point[1], 22);
+    if (!sg) return;
     if (tool === "add") addSegment(sg);
     else removeSegment(sg);
   }
@@ -255,6 +276,26 @@ export function StreetZones({ zones, updateZones, setErr }) {
           ctx.stroke();
         }
       }
+      if (draft && tool === "add") {
+        for (const h of handles) {
+          const [x, y] = px(h.at[0], h.at[1]);
+          ctx.beginPath();
+          ctx.arc(x, y, 9, 0, Math.PI * 2);
+          ctx.fillStyle = "#e8b04a";
+          ctx.fill();
+          ctx.strokeStyle = "#1d1410";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x - 4, y);
+          ctx.lineTo(x + 4, y);
+          ctx.moveTo(x, y - 4);
+          ctx.lineTo(x, y + 4);
+          ctx.strokeStyle = "#1d1410";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
       if (card) {
         ctx.strokeStyle = "#f6ead6";
         ctx.lineWidth = 6;
@@ -266,7 +307,7 @@ export function StreetZones({ zones, updateZones, setErr }) {
         ctx.stroke();
       }
     },
-    [ready, list, draft, openId, card, redraw]
+    [ready, list, draft, openId, card, redraw, handles, tool]
   );
 
   const savedZoneOfSegment = (id) => list.find((z) => (z.streetIds || []).includes(id));
@@ -282,7 +323,9 @@ export function StreetZones({ zones, updateZones, setErr }) {
                 <button className={tool === "remove" ? "on" : ""} onClick={() => setTool("remove")}>إزالة</button>
               </div>
               <span className="muted">
-                {tool === "add" ? "دوس على شارع رمادي يضاف، أو اسحب على كذا شارع." : "دوس على شارع ملوّن يتشال من المنطقة."}
+                {tool === "add"
+                  ? "دوس على شارع يضاف، أو اسحب على كذا شارع مرة واحدة، أو دوس على + في آخر الشارع عشان تطوّله."
+                  : "دوس على شارع ملوّن يتشال من المنطقة، أو اسحب عليه."}
               </span>
               <button className="ghost" onClick={undo} disabled={!history.length}>تراجع</button>
               <button className="ghost" onClick={closeEditor}>إلغاء</button>
@@ -303,6 +346,8 @@ export function StreetZones({ zones, updateZones, setErr }) {
           polygons={polys}
           markers={[{ lat: zones.shop.lat, lng: zones.shop.lng, kind: "shop", label: "الفرع" }]}
           onPick={tap}
+          paint={!!draft}
+          onPaint={paintAt}
           draw={draw}
           drawKey={redraw}
           fitKey={fitKey}
@@ -325,6 +370,7 @@ export function StreetZones({ zones, updateZones, setErr }) {
                   setDraft({ id: "", name: card.name || "", price: "", streetIds: [card.id], transfers: [] });
                   setHistory([]);
                   setCard(null);
+                  setViewKey((n) => n + 1);
                 }}
               >
                 منطقة جديدة من هنا

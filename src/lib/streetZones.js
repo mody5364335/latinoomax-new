@@ -1000,3 +1000,58 @@ export function segmentsInsideRing(ring) {
   for (const sg of SEGS) if (pointInRing(sg.mid[0], sg.mid[1], ring)) out.push(sg.id);
   return out;
 }
+
+// جيران القطعة: القطع اللي بتوصلها من طرف من أطرافها
+let SEGADJ = null;
+export function segmentAdjacency() {
+  if (SEGADJ || !SEGS) return SEGADJ || [];
+  const cell = 0.0002; // ~22 م
+  const k = (p) => Math.round(p[0] / cell) + ":" + Math.round(p[1] / cell);
+  const grid = new Map();
+  for (const sg of SEGS) {
+    for (const p of [sg.pts[0], sg.pts[sg.pts.length - 1]]) {
+      const key = k(p);
+      const arr = grid.get(key);
+      if (arr) arr.push([sg.id, p]);
+      else grid.set(key, [[sg.id, p]]);
+    }
+  }
+  SEGADJ = SEGS.map(() => []);
+  for (const sg of SEGS) {
+    const set = new Set();
+    for (const p of [sg.pts[0], sg.pts[sg.pts.length - 1]]) {
+      const arr = grid.get(k(p)) || [];
+      for (const [id, q] of arr) if (id !== sg.id && distM(p, q) <= 15) set.add(id);
+    }
+    SEGADJ[sg.id] = [...set];
+  }
+  return SEGADJ;
+}
+
+// مقابض التطويل: نهاية شارع مختار وفيه قطعة تانية بنفس الاسم جنبها.
+// بدوسة على المقبض الشارع بيطول قطعة واحدة في اتجاهه.
+export function extendCandidates(selectedIds) {
+  if (!SEGS || !selectedIds || !selectedIds.length) return [];
+  const adj = segmentAdjacency();
+  const sel = new Set(selectedIds);
+  const out = [];
+  const seen = new Set();
+  for (const id of selectedIds) {
+    const sg = SEGS[id];
+    if (!sg) continue;
+    for (const nb of adj[id] || []) {
+      if (sel.has(nb) || seen.has(nb)) continue;
+      const n = SEGS[nb];
+      if (!n) continue;
+      if (sg.name && n.name && sg.name !== n.name) continue;
+      let at = null, bestD = Infinity;
+      for (const e of [sg.pts[0], sg.pts[sg.pts.length - 1]])
+        for (const q of [n.pts[0], n.pts[n.pts.length - 1]]) {
+          const d = distM(e, q);
+          if (d < bestD) { bestD = d; at = e; }
+        }
+      if (bestD <= 15) { seen.add(nb); out.push({ at, from: id, to: nb, name: n.name }); }
+    }
+  }
+  return out;
+}

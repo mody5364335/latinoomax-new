@@ -54,6 +54,8 @@ export function MapCanvas({
   resetKey = 0,
   freehand = false,
   onStroke,
+  paint = false,
+  onPaint,
 }) {
   const box = useRef(null);
   const canvas = useRef(null);
@@ -131,9 +133,13 @@ export function MapCanvas({
 
   function pointerDown(e) {
     if (e.button && e.button !== 0) return;
-    if (freehand) {
+    if (freehand || paint) {
       const p = toLatLng(e);
       strokeRef.current = [p];
+      if (paint) {
+        if (onPaint) onPaint(p);
+        return;
+      }
       setStroke([p]);
       return;
     }
@@ -152,12 +158,16 @@ export function MapCanvas({
   }
 
   function pointerMove(e) {
-    if (freehand) {
+    if (freehand || paint) {
       if (!strokeRef.current) return;
       const p = toLatLng(e);
       const last = strokeRef.current[strokeRef.current.length - 1];
       if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 0.00004) return;
       strokeRef.current.push(p);
+      if (paint) {
+        if (onPaint) onPaint(p);
+        return;
+      }
       setStroke(strokeRef.current.slice());
       return;
     }
@@ -190,10 +200,15 @@ export function MapCanvas({
   }
 
   function pointerUp(e) {
-    if (freehand) {
+    if (freehand || paint) {
       const pts = strokeRef.current;
       strokeRef.current = null;
       setStroke([]);
+      if (paint) {
+        // دوسة من غير سحب = اختيار عادي
+        if (pts && pts.length <= 1 && onPick) onPick(pts[0]);
+        return;
+      }
       if (pts && pts.length > 4 && onStroke) onStroke(pts);
       return;
     }
@@ -261,7 +276,7 @@ export function MapCanvas({
   return (
     <div
       ref={box}
-      className={"map" + (drawing || freehand ? " drawing" : "") + (className ? " " + className : "")}
+      className={"map" + (drawing || freehand || paint ? " drawing" : "") + (className ? " " + className : "")}
       style={{ height }}
       onPointerDown={pointerDown}
       onPointerMove={pointerMove}
