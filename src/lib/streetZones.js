@@ -816,3 +816,135 @@ export function searchStreets(q, limit = 8) {
 }
 
 export { pointInRing, clipLine, nearestStreet, distToLine };
+
+// ===== الرسم الحر: تثبيت الخط على الشوارع =====
+// فهرس شبكة لأجزاء الشوارع عشان التثبيت يبقى سريع على كل رأس من رؤوس الرسم.
+let SIDX = null;
+function segIndex() {
+  if (SIDX || !STREETS) return SIDX;
+  const cell = 0.002; // حوالي ٢٢٠ متر
+  const map = new Map();
+  for (let s = 0; s < STREETS.length; s++) {
+    const pts = STREETS[s].pts;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const k1 = Math.round(Math.min(a[0], b[0]) / cell), k2 = Math.round(Math.max(a[0], b[0]) / cell);
+      const m1 = Math.round(Math.min(a[1], b[1]) / cell), m2 = Math.round(Math.max(a[1], b[1]) / cell);
+      for (let ka = k1; ka <= k2; ka++)
+        for (let kb = m1; kb <= m2; kb++) {
+          const k = ka + ":" + kb;
+          const arr = map.get(k);
+          if (arr) arr.push([s, i]);
+          else map.set(k, [[s, i]]);
+        }
+    }
+  }
+  SIDX = { map, cell };
+  return SIDX;
+}
+
+function nearestOnSeg(p, a, b) {
+  const cx = LAT_M * cosLat(p[0]);
+  const ax = (a[1] - p[1]) * cx, ay = (a[0] - p[0]) * LAT_M;
+  const bx = (b[1] - p[1]) * cx, by = (b[0] - p[0]) * LAT_M;
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  let t = l2 ? -(ax * dx + ay * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  const x = ax + t * dx, y = ay + t * dy;
+  return { d: Math.hypot(x, y), t, lat: a[0] + (b[0] - a[0]) * t, lng: a[1] + (b[1] - a[1]) * t };
+}
+
+export function distM(a, b) {
+  const cx = LAT_M * cosLat(a[0]);
+  return Math.hypot((b[0] - a[0]) * LAT_M, (b[1] - a[1]) * cx);
+}
+
+// تثبيت حدود مرسومة بالإيد على الشوارع: كل رأس قريب من شارع بيتحرك على خط الشارع،
+// ولو رأسين ورا بعض على نفس الشارع بنمشي على الشارع نفسه بينهم بدل ما نقطع الزاوية.
+export function snapRingToStreets(ring, tolM = 20) {
+  const idx = segIndex();
+  if (!idx || !ring || ring.length < 3) return ring;
+  const { map, cell } = idx;
+  const hits = [];
+  for (const p of ring) {
+    const ka = Math.round(p[0] / cell), kb = Math.round(p[1] / cell);
+    let best = null;
+    for (let da = -1; da <= 1; da++)
+      for (let db = -1; db <= 1; db++) {
+        const arr = map.get(ka + da + ":" + (kb + db));
+        if (!arr) continue;
+        for (const [si, ii] of arr) {
+          const pts = STREETS[si].pts;
+          const n = nearestOnSeg(p, pts[ii], pts[ii + 1]);
+          if (n.d <= tolM && (!best || n.d < best.d)) best = { s: si, i: ii, t: n.t, lat: n.lat, lng: n.lng, d: n.d };
+        }
+      }
+    hits.push(best || { s: -1, lat: p[0], lng: p[1] });
+  }
+  const out = [];
+  for (let k = 0; k < hits.length; k++) {
+    const a = hits[k], b = hits[(k + 1) % hits.length];
+    out.push([a.lat, a.lng]);
+    if (a.s < 0 || a.s !== b.s) continue;
+    const pts = STREETS[a.s].pts;
+    const mids = [];
+    if (b.i > a.i) for (let j = a.i + 1; j <= b.i; j++) mids.push(pts[j]);
+    else if (b.i < a.i) for (let j = a.i; j >= b.i + 1; j--) mids.push(pts[j]);
+    if (!mids.length) continue;
+    // نتأكد إن المسار على الشارع مش لاف لفة كبيرة
+    let walk = distM([a.lat, a.lng], mids[0]);
+    for (let j = 1; j < mids.length; j++) walk += distM(mids[j - 1], mids[j]);
+    walk += distM(mids[mids.length - 1], [b.lat, b.lng]);
+    if (walk < distM([a.lat, a.lng], [b.lat, b.lng]) * 3 + 80) out.push(...mids);
+  }
+  return out.length > 4000 ? rdpMeters(out, 4) : rdpMeters(out, 2);
+}
+
+export function ringAreaM2(ring) {
+  if (!ring || ring.length < 3) return 0;
+  const cx = LAT_M * cosLat(ring[0][0]);
+  let a = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    a += (ring[j][1] - ring[i][1]) * cx * ((ring[j][0] + ring[i][0]) / 2) * LAT_M;
+  }
+  return Math.abs(a);
+}
+
+// هل الحدود بتتقاطع مع نفسها؟ (رسم ملخبط)
+export function ringSelfIntersects(ring) {
+  const n = ring.length;
+  if (n < 4) return false;
+  const cx = LAT_M * cosLat(ring[0][0]);
+  const p = ring.map((q) => [q[1] * cx, q[0] * LAT_M]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const hit = (a, b, c, d) => {
+    const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
+    return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+  };
+  for (let i = 0; i < n; i++) {
+    const a = p[i], b = p[(i + 1) % n];
+    for (let j = i + 2; j < n; j++) {
+      if ((j + 1) % n === i) continue;
+      if (hit(a, b, p[j], p[(j + 1) % n])) return true;
+    }
+  }
+  return false;
+}
+
+// هل في تداخل بين منطقتين؟
+export function ringsOverlap(a, b) {
+  if (!a || !b || a.length < 3 || b.length < 3) return false;
+  for (const p of a) if (pointInRing(p[0], p[1], b)) return true;
+  for (const p of b) if (pointInRing(p[0], p[1], a)) return true;
+  const n = a.length, m = b.length;
+  const seg = (p, q, r, s) => {
+    const cx = LAT_M * cosLat(p[0]);
+    const A = [p[1] * cx, p[0] * LAT_M], B = [q[1] * cx, q[0] * LAT_M];
+    const C = [r[1] * cx, r[0] * LAT_M], D = [s[1] * cx, s[0] * LAT_M];
+    const cr = (o, x, y) => (x[0] - o[0]) * (y[1] - o[1]) - (x[1] - o[1]) * (y[0] - o[0]);
+    return ((cr(C, D, A) > 0) !== (cr(C, D, B) > 0)) && ((cr(A, B, C) > 0) !== (cr(A, B, D) > 0));
+  };
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < m; j++) if (seg(a[i], a[(i + 1) % n], b[j], b[(j + 1) % m])) return true;
+  return false;
+}

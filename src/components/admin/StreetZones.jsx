@@ -12,12 +12,17 @@ import {
   loadStreetData,
   pickWholeStreet,
   pointInRing,
+  ringAreaM2,
+  ringsOverlap,
+  ringSelfIntersects,
   searchStreets,
+  snapRingToStreets,
 } from "../../lib/streetZones.js";
 
-// محرر مناطق التوصيل بوضعين:
+// محرر مناطق التوصيل بثلاث أوضاع:
 // تلقائي: تدوس على أي حتة، يختار الكتلة المبنية اللي حواليها ويمدها لحد حدودها.
 // يدوي: تدوس على الشارع، ياخد الشارع كله بالطول مع نطاق حواليه، والبيوت اللي جوه النطاق بس.
+// رسم: بترسم الحدود بإيدك، والخط بيتثبت على الشارع لما يعدّي جنبه.
 export function StreetZones({ zones, updateZones, setErr }) {
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -27,6 +32,7 @@ export function StreetZones({ zones, updateZones, setErr }) {
   const [history, setHistory] = useState([]);
   const [band, setBand] = useState(40);
   const [auto, setAuto] = useState(null);
+  const [drawn, setDrawn] = useState(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
   const [selected, setSelected] = useState("");
@@ -53,6 +59,7 @@ export function StreetZones({ zones, updateZones, setErr }) {
   const shape = useMemo(() => {
     if (!ready) return { ring: null, note: "" };
     if (mode === "auto") return { ring: auto?.ring || null, note: "" };
+    if (mode === "draw") return { ring: drawn?.ring || null, note: drawn?.note || "" };
     if (!picks.length) return { ring: null, note: "" };
     const segs = [];
     for (const p of picks) for (const s of p.segs) segs.push(s);
@@ -64,7 +71,7 @@ export function StreetZones({ zones, updateZones, setErr }) {
         ? "الجزء اللي على الشارع ده داخل منطقة محفوظة بالفعل، فمفيش جزء جديد يتحدد."
         : "تعذر رسم نطاق الشارع ده. جرّب شارع تاني أو قلّل النطاق.",
     };
-  }, [ready, mode, auto, picks, band, taken]);
+  }, [ready, mode, auto, drawn, picks, band, taken]);
   const preview = shape.ring;
 
   const insideZone = useMemo(() => {
@@ -97,7 +104,18 @@ export function StreetZones({ zones, updateZones, setErr }) {
     setRedraw((n) => n + 1);
   }
 
+  function stroke(pts) {
+    setHint("");
+    const ring = snapRingToStreets(pts, 20);
+    if (!ring || ring.length < 3) return setHint("الرسم صغير قوي. ارسم حدود أوسع شوية.");
+    if (ringSelfIntersects(ring)) return setHint("الخط بيتقاطع مع نفسه. ارسم حدود من غير ما الخط يعدّي على نفسه.");
+    if (ringAreaM2(ring) < 8000) return setHint("المساحة دي صغيرة جداً للتوصيل. ارسم حدود أوسع.");
+    const clash = list.find((z) => ringsOverlap(ring, z.polygon));
+    setDrawn({ ring, clash: clash ? clash.name : "" });
+  }
+
   function undo() {
+    if (mode === "draw") return setDrawn(null);
     if (mode === "auto") return setAuto(null);
     if (!history.length) return;
     setPicks(history[history.length - 1]);
@@ -105,7 +123,7 @@ export function StreetZones({ zones, updateZones, setErr }) {
     setRedraw((n) => n + 1);
   }
 
-  const canSave = !!preview && name.trim().length > 0 && price !== "" && !loading;
+  const canSave = !!preview && !drawn?.clash && name.trim().length > 0 && price !== "" && !loading;
 
   function save(e) {
     e.preventDefault();
@@ -124,6 +142,7 @@ export function StreetZones({ zones, updateZones, setErr }) {
     setPicks([]);
     setHistory([]);
     setAuto(null);
+    setDrawn(null);
     setName("");
     setPrice("");
     setHint("");
@@ -191,11 +210,14 @@ export function StreetZones({ zones, updateZones, setErr }) {
       <div className="map-wrap">
         <div className="draw-bar">
           <div className="seg">
-            <button className={mode === "auto" ? "on" : ""} onClick={() => { setMode("auto"); setPicks([]); setHint(""); setFocus(null); setViewKey((n) => n + 1); }}>
+            <button className={mode === "auto" ? "on" : ""} onClick={() => { setMode("auto"); setPicks([]); setDrawn(null); setHint(""); setFocus(null); setViewKey((n) => n + 1); }}>
               تلقائي
             </button>
-            <button className={mode === "street" ? "on" : ""} onClick={() => { setMode("street"); setAuto(null); setHint(""); setFocus(null); setViewKey((n) => n + 1); }}>
+            <button className={mode === "street" ? "on" : ""} onClick={() => { setMode("street"); setAuto(null); setDrawn(null); setHint(""); setFocus(null); setViewKey((n) => n + 1); }}>
               يدوي بالشوارع
+            </button>
+            <button className={mode === "draw" ? "on" : ""} onClick={() => { setMode("draw"); setAuto(null); setPicks([]); setHint(""); setFocus(null); setViewKey((n) => n + 1); }}>
+              رسم باليد
             </button>
           </div>
           {mode === "street" && (
@@ -219,11 +241,11 @@ export function StreetZones({ zones, updateZones, setErr }) {
               </div>
             </>
           )}
-          <button className="ghost" onClick={undo} disabled={mode === "auto" ? !auto : !history.length}>تراجع</button>
+          <button className="ghost" onClick={undo} disabled={mode === "auto" ? !auto : mode === "draw" ? !drawn : !history.length}>تراجع</button>
           <button
             className="ghost"
-            onClick={() => { setPicks([]); setHistory([]); setAuto(null); setHint(""); setRedraw((n) => n + 1); }}
-            disabled={mode === "auto" ? !auto : !picks.length}
+            onClick={() => { setPicks([]); setHistory([]); setAuto(null); setDrawn(null); setHint(""); setRedraw((n) => n + 1); }}
+            disabled={mode === "auto" ? !auto : mode === "draw" ? !drawn : !picks.length}
           >
             مسح التحديد
           </button>
@@ -235,6 +257,8 @@ export function StreetZones({ zones, updateZones, setErr }) {
           polygons={polys}
           markers={[{ lat: zones.shop.lat, lng: zones.shop.lng, kind: "shop", label: "الفرع" }]}
           onPick={tap}
+          freehand={mode === "draw"}
+          onStroke={stroke}
           draw={draw}
           drawKey={redraw}
           fitKey={fitKey}
@@ -255,7 +279,9 @@ export function StreetZones({ zones, updateZones, setErr }) {
           <p className="muted">
             {mode === "auto"
               ? "اضغط على أي مكان في الخريطة، والمنطقة بتتحدد تلقائياً مع الكتلة المبنية اللي حواليه."
-              : "اضغط على الشارع، بيتحدد الشارع كله بالطول مع نطاق حواليه، والبيوت اللي جوه النطاق بس."}
+              : mode === "draw"
+                ? "ارسم الحدود بإيدك على الخريطة (بالماوس أو بالإصبع) وسيب لما تخلص، والشكل بيقفل لوحده. الخط بيتثبت على الشارع لما يعدّي جنبه."
+                : "اضغط على الشارع، بيتحدد الشارع كله بالطول مع نطاق حواليه، والبيوت اللي جوه النطاق بس."}
           </p>
           <label className="field">
             اسم المنطقة
@@ -265,6 +291,9 @@ export function StreetZones({ zones, updateZones, setErr }) {
             سعر التوصيل (ج.م)
             <MoneyInput value={price} onChange={setPrice} placeholder="١٥" />
           </label>
+          {drawn?.clash && (
+            <p className="warn">الحدود دي بتدخل على منطقة «{drawn.clash}». ما ينفعش منطقتين يتداخلوا، قرّب الحدود من برّه.</p>
+          )}
           {insideZone && <p className="warn">النقطة المختارة داخل منطقة «{insideZone}» بالفعل، والجزء المتداخل سيُستبعد.</p>}
           {hint && <p className="warn">{hint}</p>}
           <div className="sheet-actions">

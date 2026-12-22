@@ -52,11 +52,15 @@ export function MapCanvas({
   draw,
   drawKey,
   resetKey = 0,
+  freehand = false,
+  onStroke,
 }) {
   const box = useRef(null);
   const canvas = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState({ lat: center[0], lng: center[1], z: zoom });
+  const [stroke, setStroke] = useState([]);
+  const strokeRef = useRef(null);
   const drag = useRef(null);
   const pointers = useRef(new Map());
   const frame = useRef(0);
@@ -119,8 +123,20 @@ export function MapCanvas({
     return () => el.removeEventListener("wheel", onWheel);
   }, [onWheel]);
 
+  function toLatLng(e) {
+    const r = box.current.getBoundingClientRect();
+    const [cx, cy] = project(view.lat, view.lng, view.z);
+    return unproject(cx + (e.clientX - r.left) - size.w / 2, cy + (e.clientY - r.top) - size.h / 2, view.z);
+  }
+
   function pointerDown(e) {
     if (e.button && e.button !== 0) return;
+    if (freehand) {
+      const p = toLatLng(e);
+      strokeRef.current = [p];
+      setStroke([p]);
+      return;
+    }
     box.current?.setPointerCapture?.(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) drag.current = { x: e.clientX, y: e.clientY, moved: 0 };
@@ -136,6 +152,15 @@ export function MapCanvas({
   }
 
   function pointerMove(e) {
+    if (freehand) {
+      if (!strokeRef.current) return;
+      const p = toLatLng(e);
+      const last = strokeRef.current[strokeRef.current.length - 1];
+      if (Math.abs(p[0] - last[0]) + Math.abs(p[1] - last[1]) < 0.00004) return;
+      strokeRef.current.push(p);
+      setStroke(strokeRef.current.slice());
+      return;
+    }
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size >= 2) {
@@ -165,6 +190,13 @@ export function MapCanvas({
   }
 
   function pointerUp(e) {
+    if (freehand) {
+      const pts = strokeRef.current;
+      strokeRef.current = null;
+      setStroke([]);
+      if (pts && pts.length > 4 && onStroke) onStroke(pts);
+      return;
+    }
     const wasDrag = drag.current;
     pointers.current.delete(e.pointerId);
     drag.current = null;
@@ -229,7 +261,7 @@ export function MapCanvas({
   return (
     <div
       ref={box}
-      className={"map" + (drawing ? " drawing" : "") + (className ? " " + className : "")}
+      className={"map" + (drawing || freehand ? " drawing" : "") + (className ? " " + className : "")}
       style={{ height }}
       onPointerDown={pointerDown}
       onPointerMove={pointerMove}
@@ -249,6 +281,28 @@ export function MapCanvas({
             strokeWidth={poly.active ? 3 : 2}
           />
         ))}
+        {stroke.length > 1 && (
+          <>
+            <polyline
+              points={stroke.map((p) => px(p[0], p[1]).join(",")).join(" ")}
+              fill="rgba(246,234,214,0.18)"
+              stroke="#f6ead6"
+              strokeWidth="2.5"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+            <line
+              x1={px(stroke[stroke.length - 1][0], stroke[stroke.length - 1][1])[0]}
+              y1={px(stroke[stroke.length - 1][0], stroke[stroke.length - 1][1])[1]}
+              x2={px(stroke[0][0], stroke[0][1])[0]}
+              y2={px(stroke[0][0], stroke[0][1])[1]}
+              stroke="#f6ead6"
+              strokeWidth="1.5"
+              strokeDasharray="6 6"
+              opacity="0.7"
+            />
+          </>
+        )}
         {draft.length > 1 && (
           <polyline
             points={draft.map((p) => px(p[0], p[1]).join(",")).join(" ")}
