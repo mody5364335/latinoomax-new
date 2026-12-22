@@ -21,6 +21,8 @@ async function openAdmin(page, problems) {
   });
   page.on("dialog", (d) => (d.type() === "prompt" ? d.accept("ghp_test_token") : d.accept()));
   await page.goto("/admin/");
+  // التوكن بيتحفظ في التاب ده بس (لوحة النشر بتطلبه مرة واحدة)، فبنحطه قبل النشر
+  await page.evaluate(() => sessionStorage.setItem("latino-gh-token-v1", "ghp_test_token"));
   await page.fill("input[name=username]", "tester");
   await page.fill("input[name=password]", "correct horse battery");
   await page.locator("form button.primary").click();
