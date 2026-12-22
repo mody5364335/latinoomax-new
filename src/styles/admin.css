@@ -181,3 +181,16 @@ body:has(.shell),body:has(.gate){background:#130c08}
   .page-head h1{font-size:23px}
   .bars{height:120px}
 }
+
+/* محرر المناطق بالشوارع */
+.map-canvas{position:absolute;inset:0;pointer-events:none}
+.radius{display:inline-flex;align-items:center;gap:2px;background:#170f0a;border:1px solid var(--line);border-radius:9px;padding:2px 4px}
+.radius span{font-size:11px;color:#f3cf7a;min-width:52px;text-align:center}
+.radius .ghost{padding:3px 8px;font-size:14px;line-height:1}
+.picks{background:#231710;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.picks>b{font-size:11.5px;display:block;margin-bottom:6px}
+.pick-row{display:flex;align-items:center;gap:8px;font-size:11.5px;padding:5px 0;border-bottom:1px solid #2a1c11}
+.pick-row:last-of-type{border:0}
+.pick-row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick-row .ghost{padding:2px 6px;font-size:11px}
+.picks .muted{margin:6px 0 0}

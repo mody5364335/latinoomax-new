@@ -58,12 +58,21 @@ export function zoneAt(point, zones) {
 
 // لو العميل كتب اسم المنطقة في العنوان (مش دبس على الخريطة)، بنطابق الاسم.
 // أطول اسم مطابق بيكسب، عشان "الديدامون" متتلبسش على "الديدامون الجديدة".
+// بنحوّل أي علامة ترقيم أو شرطة لمسافة، عشان "شارع العدوي، جنب المطعم" يطابق "شارع العدوي".
+const words = (s) =>
+  " " +
+  norm(s)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim() +
+  " ";
+
 export function zoneByName(text, zones) {
-  const t = " " + norm(text).replace(/\s+/g, " ") + " ";
+  const t = words(text);
   let best = null;
   for (const z of zones) {
-    const name = norm(z.name).replace(/\s+/g, " ").trim();
-    if (name.length > 2 && t.includes(" " + name + " ") && (!best || name.length > norm(best.name).length)) best = z;
+    const name = words(z.name).trim();
+    if (name.length > 2 && t.includes(" " + name + " ") && (!best || name.length > words(best.name).trim().length)) best = z;
   }
   return best;
 }

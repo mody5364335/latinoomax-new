@@ -63,7 +63,7 @@ This gate is only a local convenience, not server-side authentication. It does n
 
 **Menu:** categories on the side with their item counts, search, and a side sheet to add, edit, hide or delete an item.
 
-**Delivery zones:** draw a zone on the map (OpenStreetMap tiles, no external map library), give it a name and a price. The cart asks the customer for an address and lets them drop a pin; the fee comes from the zone the pin lands in, or from the zone name typed in the address. A spot outside every zone leaves the fee unquoted ("تتأكد مع الفرع") instead of guessing.
+**Delivery zones (street based):** tap a street on the map and it takes the street with the houses on it, using the bundled Faqous data (`assets/faqus-buildings.json`, `assets/faqus-streets.json`, loaded only when this tab opens). Expand or shrink the radius, add more streets to the same zone, then name it and set the price; the outline is traced around the selected houses and never overlaps a saved zone. This is the street-and-houses selection from the Minos zones tool, rebuilt inside this admin on our own map instead of Leaflet. The cart asks the customer for an address and lets them drop a pin; the fee comes from the zone the pin lands in, or from the zone name typed in the address. A spot outside every zone leaves the fee unquoted instead of guessing.
 
 - Add, edit, remove, hide and reorder products.
 - Edit category, name, variant, description, price, image URL or a small uploaded image.

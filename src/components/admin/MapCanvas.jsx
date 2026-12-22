@@ -49,8 +49,11 @@ export function MapCanvas({
   height = 420,
   className = "",
   fitKey,
+  draw,
+  drawKey,
 }) {
   const box = useRef(null);
+  const canvas = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [view, setView] = useState({ lat: center[0], lng: center[1], z: zoom });
   const drag = useRef(null);
@@ -196,6 +199,25 @@ export function MapCanvas({
     return [x - ox, y - oy];
   };
 
+  // طبقة كانفس للبيوت والشوارع: بترسم مع كل حركة أو تكبير.
+  useEffect(() => {
+    if (!draw || !canvas.current || !size.w) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const c = canvas.current;
+    c.width = Math.round(size.w * dpr);
+    c.height = Math.round(size.h * dpr);
+    const ctx = c.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size.w, size.h);
+    const nw = unproject(ox, oy, view.z), se = unproject(ox + size.w, oy + size.h, view.z);
+    draw(ctx, {
+      px,
+      zoom: view.z,
+      size: { w: size.w, h: size.h },
+      bbox: { n: nw[0], w: nw[1], s: se[0], e: se[1] },
+    });
+  }, [draw, drawKey, view.lat, view.lng, view.z, size.w, size.h, ox, oy]);
+
   return (
     <div
       ref={box}
@@ -207,6 +229,7 @@ export function MapCanvas({
       onPointerCancel={pointerUp}
     >
       <div className="map-tiles">{tiles}</div>
+      {draw && <canvas ref={canvas} className="map-canvas" style={{ width: size.w, height: size.h }} />}
       <svg className="map-overlay" width={size.w} height={size.h} aria-hidden="true">
         {polygons.map((poly, n) => (
           <polygon
