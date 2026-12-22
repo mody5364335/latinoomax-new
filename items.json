@@ -9,7 +9,7 @@
     "featuredTitle": "اختيارات وعروض مميزة",
     "featuredEnabled": true,
     "deliveryEnabled": true,
-    "dineInEnabled": true,
+    "dineInEnabled": false,
     "deliveryLabel": "ديلفري",
     "dineInLabel": "صالة",
     "nameLabel": "الاسم",
@@ -5033,7 +5033,7 @@
       "offer": false,
       "addonIds": [],
       "section": "main",
-      "featured": true,
+      "featured": false,
       "featuredPriority": 332
     },
     {
