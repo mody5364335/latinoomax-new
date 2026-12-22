@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "enabled": true,
+  "shop": { "lat": 30.725793, "lng": 31.788032, "label": "لاتينو ماكس" },
+  "zones": []
+}

@@ -288,3 +288,30 @@ footer{margin-top:40px;padding:26px 28px 70px}
 .category-filter{list-style:none;margin:0;padding-left:0;padding-right:0}
 .menu-sections>li{flex:1;min-width:0;display:flex}
 .category-filter>li{display:flex;flex-shrink:0}
+
+/* ===== خريطة التوصيل (بتستخدم في المنيو ولوحة التحكم) ===== */
+.map{position:relative;overflow:hidden;border-radius:16px;background:#2d1e14;touch-action:none;user-select:none;cursor:grab;border:1px solid var(--line)}
+.map.drawing{cursor:crosshair}
+.map-tiles{position:absolute;inset:0;filter:invert(.92) hue-rotate(180deg) saturate(.55) brightness(.92) contrast(.92)}
+.map-tiles img{position:absolute;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.map-overlay{position:absolute;inset:0;pointer-events:none}
+.map-pin{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--orange);border:2px solid #170f0a;box-shadow:0 0 0 3px #e8b04a44}
+.map-pin span{position:absolute;top:-25px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#170f0ae6;border:1px solid var(--line);color:var(--green);font-size:10px;padding:2px 8px;border-radius:20px}
+.map-pin.shop{background:var(--green);box-shadow:0 0 0 3px #f6ead633}
+.map-pin.zone span{font-weight:700}
+.map-pin.me{width:18px;height:18px;margin:-9px 0 0 -9px;background:#4fc3a1;box-shadow:0 0 0 4px #4fc3a133}
+.map-zoom{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:6px}
+.map-zoom button{width:34px;height:34px;border-radius:10px;background:#170f0ae6;color:var(--green);font:20px/1 Arial;border:1px solid var(--line);display:grid;place-items:center}
+.map-zoom button:hover{background:var(--mint)}
+.map-credit{position:absolute;bottom:6px;left:8px;font-size:9px;color:#f6ead6aa;background:#170f0a99;padding:1px 6px;border-radius:6px;direction:ltr}
+.map-dialog{width:min(760px,calc(100% - 24px));padding:20px}
+.map-status{display:flex;align-items:center;gap:10px;min-height:34px;margin-top:12px;font-size:12px}
+.warn{background:#3a2616;color:#f3cf7a;font-size:12px;padding:9px 12px;border-radius:9px}
+
+/* ===== العميل: تحديد الموقع ورسوم التوصيل في السلة ===== */
+.locate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+.locate .secondary{font-size:11px;padding:9px 14px}
+.locate .muted{flex:1;min-width:150px;line-height:1.7}
+.zone-chip{display:inline-flex;align-items:center;gap:6px;background:#2d1e14;border:1px solid var(--orange);color:#f3cf7a;font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px}
+.total.grand{font-size:23px;border-top:1px solid var(--line);padding-top:14px}
+.total.grand b{color:var(--orange)}

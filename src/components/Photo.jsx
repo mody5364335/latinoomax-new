@@ -1,5 +1,6 @@
 import React from "react";
 import { url } from "../lib/format.js";
+import { siteBase } from "../lib/load.js";
 import { mobilePhotos } from "../lib/mobilePhotos.js";
 import { PHOTO_VERSION } from "../lib/version.js";
 
@@ -11,6 +12,8 @@ const phone = () =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(max-width:700px)").matches;
 
+// الصور في جذر الموقع، ولوحة التحكم على /admin/، فالمسار النسبي بيتظبط من siteBase().
+const abs = (s) => (/^(https?:|data:)/.test(s) ? s : new URL(siteBase() + s.replace(/^\.\//, ""), location.href).href);
 // cache-buster so iOS picks up the new file after a deploy
 const bust = (src) =>
   src.includes("photos/web/") ? src + (src.includes("?") ? "&" : "?") + "v=" + PHOTO_VERSION : src;
@@ -28,7 +31,7 @@ export function Photo({ item, mobile, eager, lowPriority, ...props }) {
   const useMobile = m && phone();
   return (
     <img
-      src={bust(url(useMobile ? m : item.image))}
+      src={bust(abs(useMobile ? m : item.image))}
       alt={item.name}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
@@ -37,7 +40,7 @@ export function Photo({ item, mobile, eager, lowPriority, ...props }) {
       onError={(e) => {
         if (useMobile && !e.currentTarget.dataset.fellBack) {
           e.currentTarget.dataset.fellBack = "1";
-          e.currentTarget.src = bust(url(item.image));
+          e.currentTarget.src = bust(abs(item.image));
         }
       }}
       {...props}

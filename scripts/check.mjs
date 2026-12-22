@@ -10,7 +10,7 @@ import { buildGalleryPhotos } from "./gallery-photos.mjs";
 // 2. every item image exists and has a phone copy of the right size
 // 3. src/lib/mobilePhotos.js is up to date
 // 4. the vendored SheetJS file matches its SRI hash, and the admin CSP allows no outside script host
-// 5. a fresh build produces exactly the committed index.html, menu.html, gallery.html and admin.html
+// 5. a fresh build produces exactly the committed index.html, menu.html, gallery.html and admin/index.html
 let problems = [];
 const fail = (m) => problems.push(m);
 
@@ -49,7 +49,7 @@ if (!fs.readFileSync("src/components/Admin.jsx", "utf8").includes(xlsxHash)) {
   fail("vendor/xlsx.full.min.js does not match the SRI hash in src/components/Admin.jsx");
 }
 
-const PAGES = ["index.html", "menu.html", "gallery.html", "admin.html"];
+const PAGES = ["index.html", "menu.html", "gallery.html", "admin/index.html"];
 const before = PAGES.map((f) => fs.readFileSync(f));
 try {
   execFileSync("npm", ["run", "release"], { stdio: "ignore" });

@@ -32,8 +32,11 @@ export function bidiSafeLine(text) {
 
 // رسالة الطلب على واتساب تكتب بالعربي في الحالتين، حتى لو الواجهة إنجليزي (قرار محمد 26 نوفمبر 2026).
 // اختيار الشطة يظهر على سطر الصنف: (حار) أو (عادي) للأصناف اللي عليها الاختيار.
-export function orderText(s, customer, lines, total) {
+export function orderText(s, customer, lines, total, delivery = {}) {
   const { service, grandTotal } = orderTotals(total, customer);
+  // رسوم التوصيل بتيجي من منطقة العميل على الخريطة (zones.json). لو مش معروفة، السطر بيقول إنها تتأكد مع الفرع.
+  const fee = customer.type === "delivery" && !customer.table && Number.isFinite(delivery.fee) ? delivery.fee : null;
+  const final = fee === null ? null : Math.round((grandTotal + fee) * 100) / 100;
   const spice = (l) => (l.spice == null ? "" : l.spice ? " (حار)" : " (عادي)");
   return [
     s.whatsappTitle,
@@ -52,9 +55,17 @@ export function orderText(s, customer, lines, total) {
     ]),
     `إجمالي الأصناف: ${money(total)}`,
     ...(service === null ? [] : [`${SERVICE_LABEL}: ${money(service)}`, `الإجمالي بعد الخدمة: ${money(grandTotal)}`]),
+    ...(customer.type !== "delivery" || customer.table
+      ? []
+      : [
+          fee === null
+            ? "رسوم التوصيل: تتأكد مع الفرع"
+            : `رسوم التوصيل${delivery.zone ? " (" + delivery.zone + ")" : ""}: ${money(fee)}`,
+        ]),
+    ...(final === null ? [] : [`الإجمالي النهائي: ${money(final)}`]),
     s.notesEnabled ? `${s.notesLabel}: ${customer.notes || "لا توجد"}` : "",
     "",
-    customer.table ? "" : s.deliveryDisclaimer || defaults.deliveryDisclaimer,
+    customer.table || fee !== null ? "" : s.deliveryDisclaimer || defaults.deliveryDisclaimer,
   ]
     .filter((x) => x !== null)
     .join("\n");

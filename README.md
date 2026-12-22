@@ -5,8 +5,10 @@ Arabic RTL restaurant menu, built with React 18 and Vite. The menu lives in `ite
 ## Project structure
 
 ```
-index.html, menu.html, gallery.html, admin.html   Generated production files (served by GitHub Pages from main/root). Do not edit by hand.
+index.html, menu.html, gallery.html   Generated production files (served by GitHub Pages from main/root). Do not edit by hand.
+admin/index.html         The admin panel, generated, on its own URL (/admin/). admin.html at the root is only a redirect.
 items.json               Published menu data, fetched at runtime. Edit or replace this file to change the menu.
+zones.json               Published delivery zones (name, price, polygon) and the shop pin. Read by the menu cart and the admin.
 src/
   app.html               Development entry page
   main.jsx               App entry point
@@ -51,11 +53,17 @@ python3 -m http.server 8080
 - On a valid order-button click the cart clears immediately, even when WhatsApp fails to open. WhatsApp does not confirm sending or receipt. Customers still need to press Send in WhatsApp.
 - Customer details are not stored or sent to a backend; only the current cart is stored locally. The visitor must press Send in WhatsApp.
 
-## Local admin
+## Admin panel (/admin/)
 
-Open `admin.html`. On first use choose a local username and unique password of at least 10 characters. Existing local editor credentials and drafts use the same storage keys as the preceding version. No default password, token or shared account is committed.
+Open `admin/` (or the redirect at `admin.html`). It is not linked from the menu or the landing page. On first use choose a local username and unique password of at least 10 characters. Existing local editor credentials and drafts use the same storage keys as the preceding version. No default password, token or shared account is committed.
 
 This gate is only a local convenience, not server-side authentication. It does not protect public data or grant publishing rights. Only repository collaborators can publish changes. Do not store customer records or secrets in the editor.
+
+**Dashboard:** today's and total menu visits and WhatsApp opens (a public counter service, no customer data), a 7-day chart, menu and delivery summaries. The counters count page opens and checkout clicks, not confirmed orders.
+
+**Menu:** categories on the side with their item counts, search, and a side sheet to add, edit, hide or delete an item.
+
+**Delivery zones:** draw a zone on the map (OpenStreetMap tiles, no external map library), give it a name and a price. The cart asks the customer for an address and lets them drop a pin; the fee comes from the zone the pin lands in, or from the zone name typed in the address. A spot outside every zone leaves the fee unquoted ("تتأكد مع الفرع") instead of guessing.
 
 - Add, edit, remove, hide and reorder products.
 - Edit category, name, variant, description, price, image URL or a small uploaded image.
@@ -66,7 +74,7 @@ This gate is only a local convenience, not server-side authentication. It does n
 - Configure delivery and dine-in availability and labels, field labels and requiredness, notes visibility, WhatsApp title/number, final delivery disclaimer, and cart-clear behavior.
 - JSON and Excel import/export, draft preview and restore published data. Excel export includes `Menu` and `Settings` sheets. JSON preserves the full data structure.
 
-Changes are drafts in that browser only. Export `items.json` and replace the repository's root `items.json` to publish. Preview uses `?preview=1`, which only shows the local draft on that browser. Normal visitors always see the published JSON. A real shared admin and automatic publishing still require a backend.
+Changes are drafts in that browser only. "نشر التعديلات" publishes `items.json` and `zones.json` straight to the repo with a GitHub token typed once per browser tab (kept in sessionStorage, never committed). Preview uses `?preview=1`, which only shows the local draft on that browser. Normal visitors always see the published JSON. A real shared admin and automatic publishing still require a backend.
 
 ## External dependencies
 

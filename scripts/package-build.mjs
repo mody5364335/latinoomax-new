@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import { transform } from "esbuild";
 
 // يبني أربع صفحات منفصلة من ناتج البيلد:
-// index.html (صفحة البداية)، menu.html (المنيو)، gallery.html (الجاليري)، admin.html (المحرر).
+// index.html (صفحة البداية)، menu.html (المنيو)، gallery.html (الجاليري)، admin/index.html (لوحة التحكم).
 // كل صفحة بتاخد Content-Security-Policy بالهاش بتاع السكريبت المضمّن،
 // عشان أي سكريبت خارجي يتضاف للصفحة مايشتغلش.
 
@@ -59,6 +59,8 @@ function withCsp(html, { scriptSrc, connectSrc }) {
 }
 
 let css = fs.readFileSync("src/styles/style.css", "utf8");
+// لوحة التحكم ليها ستايل زيادة بيتحمّل مع صفحتها بس، عشان المنيو يفضل خفيف.
+let adminCss = css + "\n" + fs.readFileSync("src/styles/admin.css", "utf8");
 // صفحة البداية والجاليري بياخدوا نفس الـ CSS الأساسي (الخط، الألوان، زر الموسيقى) + ستايلهم.
 let landingCss = css + "\n" + fs.readFileSync("src/styles/landing.css", "utf8");
 
@@ -70,7 +72,8 @@ fs.writeFileSync("index.html", landing);
 
 let menu = withCsp(await inlineHtml("dist/menu/src/app.html", css), {
   scriptSrc: "",
-  connectSrc: "",
+  // عدادات الزيارات والطلبات اللي لوحة التحكم بتقراها
+  connectSrc: "https://abacus.jasoncameron.dev",
 });
 fs.writeFileSync("menu.html", menu);
 
@@ -80,17 +83,19 @@ let gallery = withCsp(await inlineHtml("dist/gallery/src/gallery.html", landingC
 });
 fs.writeFileSync("gallery.html", gallery);
 
-let admin = withCsp(await inlineHtml("dist/admin/src/admin.html", css), {
+// لوحة التحكم على رابط لوحدها: /admin/ (مش مربوطة بأي زرار في الموقع).
+let admin = withCsp(await inlineHtml("dist/admin/src/admin.html", adminCss), {
   scriptSrc: "'self'",
-  connectSrc: "https://api.github.com",
+  connectSrc: "https://api.github.com https://abacus.jasoncameron.dev",
 });
-fs.writeFileSync("admin.html", admin);
+fs.mkdirSync("admin", { recursive: true });
+fs.writeFileSync("admin/index.html", admin);
 
 for (let [name, html] of [
   ["index.html", landing],
   ["menu.html", menu],
   ["gallery.html", gallery],
-  ["admin.html", admin],
+  ["admin/index.html", admin],
 ]) {
   let external = (html.match(/<script[^>]*src=/g) || []).length;
   console.log(

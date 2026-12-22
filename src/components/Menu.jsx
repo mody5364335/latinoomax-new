@@ -38,6 +38,9 @@ import { Photo } from "./Photo.jsx";
 import { Modal } from "./Modal.jsx";
 import { Icon } from "./Icon.jsx";
 import { MusicPlayer } from "./MusicPlayer.jsx";
+import { MapPicker } from "./MapPicker.jsx";
+import { bump } from "../lib/stats.js";
+import { emptyZones, loadZones, zoneAt, zoneByName } from "../lib/zones.js";
 
 function readTable() {
   try {
@@ -142,6 +145,14 @@ export function Menu({ data }) {
     notes: "",
     type: s.deliveryEnabled ? "delivery" : s.dineInEnabled ? "dineIn" : "",
   });
+  // مناطق التوصيل: بتتجاب من zones.json اللي بيتحكم فيه من لوحة التحكم.
+  const [zones, setZones] = useState(emptyZones);
+  const [pin, setPin] = useState(null);
+  const [mapOpen, setMapOpen] = useState(false);
+  useEffect(() => {
+    loadZones().then(setZones);
+    bump("visit");
+  }, []);
   useEffect(() => {
     try {
       store(CART, cart);
@@ -165,6 +176,11 @@ export function Menu({ data }) {
     total = lines.reduce((a, l) => a + l.unit * l.qty, 0),
     qty = lines.reduce((a, l) => a + l.qty, 0);
   const { service, grandTotal } = orderTotals(total, { type: customer.type, table });
+  // رسوم التوصيل: من النقطة اللي العميل دبس عليها على الخريطة، أو من اسم المنطقة لو كتبه في العنوان.
+  const zonesOn = zones.enabled !== false && zones.zones.length > 0 && customer.type === "delivery" && !table;
+  const zone = zonesOn ? (pin ? zoneAt(pin, zones.zones) : zoneByName(customer.address, zones.zones)) : null;
+  const outside = zonesOn && !!pin && !zone;
+  const fee = zonesOn && zone ? zone.price : null;
   // v28: debounce the search so each keystroke does not re-render the grid
   // (every re-render remounts photos and sends image requests again).
   const [deferredQuery, setDeferredQuery] = useState("");
@@ -358,7 +374,7 @@ export function Menu({ data }) {
       return;
     }
     // الرسالة تتكتب بالعربي دايماً (قرار محمد): نستخدم إعدادات المنيو الأصلية مش ترجمات الواجهة
-    const text = orderText(base, { ...customer, table }, lines, total);
+    const text = orderText(base, { ...customer, table }, lines, total, { fee, zone: zone?.name || "" });
     // واتساب بيفتح في نفس التاب، فمفيش نوافذ منبثقة ولا إذن متصفح خالص. لو الفتح نفسه فشل
     // (حالة نادرة) السلة والبيانات بتفضل زي ما هي. لما يفتح، السلة بتتفضى وبيتحفظ نسخة من
     // الطلب في المتصفح (زرار "استرجاع آخر طلب") عشان لو العميل رجع من غير ما يبعت يرجع طلبه بضغطة.
@@ -368,6 +384,7 @@ export function Menu({ data }) {
       setError(t("waFail"));
       return;
     }
+    bump("order");
     if (s.clearCart) {
       const backup = { at: Date.now(), lines: cart };
       try {
@@ -981,6 +998,20 @@ export function Menu({ data }) {
                   </div>
                 </>
               )}
+              {fee !== null && (
+                <div className="total">
+                  <span>
+                    {t("deliveryFee")} · {zone.name}
+                  </span>
+                  <b>{money(fee)}</b>
+                </div>
+              )}
+              {fee !== null && (
+                <div className="total grand">
+                  <span>{t("totalFinal")}</span>
+                  <b>{money(grandTotal + fee)}</b>
+                </div>
+              )}
               {/* تنبيه رسوم التوصيل ملوش لازمة في طلب ترابيزة (صالة)؛ بيفضل ظاهر للدليفري والتيك أواي */}
               {!table && <p className="notice">{s.deliveryDisclaimer}</p>}
               <form onSubmit={checkout}>
@@ -1035,6 +1066,20 @@ export function Menu({ data }) {
                       />
                     </label>
                   ))}
+                {zonesOn && (
+                  <div className={"locate" + (zone ? " ok" : "")}>
+                    <button type="button" className="secondary" onClick={() => setMapOpen(true)}>
+                      {pin ? t("changeLocation") : t("pickOnMap")}
+                    </button>
+                    {zone ? (
+                      <span className="zone-chip">
+                        {zone.name} · {money(zone.price)}
+                      </span>
+                    ) : (
+                      <span className="muted">{outside ? t("outsideHint") : t("zoneHint")}</span>
+                    )}
+                  </div>
+                )}
                 {s.notesEnabled && (
                   <label className="field">
                     {s.notesLabel}
@@ -1085,6 +1130,18 @@ export function Menu({ data }) {
             </div>
           )}
         </Modal>
+      )}
+      {mapOpen && (
+        <MapPicker
+          shop={zones.shop}
+          zones={zones.zones}
+          value={pin}
+          onClose={() => setMapOpen(false)}
+          onPick={(p) => {
+            setPin(p);
+            setMapOpen(false);
+          }}
+        />
       )}
     </>
   );

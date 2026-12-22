@@ -1,3 +1,5 @@
+import { siteBase } from "./load.js";
+
 export async function hash(p, s) {
   let k = await crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveBits"]);
   let b = await crypto.subtle.deriveBits(
@@ -40,29 +42,44 @@ export function forgetToken() {
 // The token is typed once per browser tab and kept only in that tab.
 // Git blob sha1 of the items.json the site serves right now. It is the same id GitHub reports for the file,
 // so a draft can remember which published version it started from.
-export async function fetchPublishedSha() {
-  let r = await fetch("./items.json", { cache: "no-store" });
-  if (!r.ok) throw Error("تعذر قراءة المنيو المنشور");
+export async function fetchSha(path) {
+  let r = await fetch(siteBase() + path, { cache: "no-store" });
+  if (!r.ok) throw Error("تعذر قراءة الملف المنشور");
   let bytes = new Uint8Array(await r.arrayBuffer());
   let head = new TextEncoder().encode("blob " + bytes.length + "\0");
   let all = new Uint8Array(head.length + bytes.length);
-  all.set(head);
+  all.set(head, 0);
   all.set(bytes, head.length);
   let d = await crypto.subtle.digest("SHA-1", all);
   return Array.from(new Uint8Array(d))
     .map((x) => x.toString(16).padStart(2, "0"))
     .join("");
 }
-// baseSha: the published version the draft started from. If the repo file has moved since, publishing is
-// refused (it would overwrite newer edits). Without a baseSha (old draft) the user must confirm explicitly.
-// Returns the sha of the newly published file.
-export async function publish(body, baseSha) {
-  let token = jar().getItem(GH_TOKEN);
-  if (!token) {
-    token = (prompt("GitHub token (بيتحفظ في التاب ده بس)") || "").trim();
-    if (!token) throw Error("اتلغى النشر");
+
+export const fetchPublishedSha = () => fetchSha("items.json");
+
+export function hasToken() {
+  try {
+    return !!jar().getItem(GH_TOKEN);
+  } catch {
+    return false;
   }
-  const api = `https://api.github.com/repos/${GH_REPO}/contents/items.json`;
+}
+
+export function askToken() {
+  let token = (prompt("GitHub token (بيتحفظ في التاب ده بس)") || "").trim();
+  if (!token) throw Error("اتلغى النشر");
+  try {
+    jar().setItem(GH_TOKEN, token);
+  } catch {}
+  return token;
+}
+
+// ينشر أي ملف في الريبو (items.json أو zones.json). نفس حماية المسودة القديمة:
+// لو الملف اتغير على GitHub بعد ما المسودة بدأت، النشر بيترفض بدل ما يمسح تعديل أحدث.
+export async function publishFile(path, body, baseSha) {
+  let token = jar().getItem(GH_TOKEN) || askToken();
+  const api = `https://api.github.com/repos/${GH_REPO}/contents/${path}`;
   const h = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
   let r = await fetch(api, { headers: h, cache: "no-store" });
   if (r.status === 401 || r.status === 403 || r.status === 404) {
@@ -73,7 +90,7 @@ export async function publish(body, baseSha) {
   let sha = (await r.json()).sha;
   if (baseSha && baseSha !== sha) {
     throw Error(
-      "الموقع اتعدل بعد ما بدأت المسودة دي، والنشر هيمسح التعديل الأحدث. صدّر المسودة (تصدير items.json)، بعدين اضغط استرجاع المنشور وأعد تعديلاتك."
+      "الموقع اتعدل بعد ما بدأت المسودة دي، والنشر هيمسح التعديل الأحدث. صدّر المسودة، بعدين اضغط استرجاع المنشور وأعد تعديلاتك."
     );
   }
   if (
@@ -88,11 +105,12 @@ export async function publish(body, baseSha) {
   r = await fetch(api, {
     method: "PUT",
     headers: { ...h, "Content-Type": "application/json" },
-    body: JSON.stringify({ message: "Menu update from admin", content: btoa(bin), sha }),
+    body: JSON.stringify({ message: messageFor(path), content: btoa(bin), sha }),
   });
   if (!r.ok) throw Error("فشل النشر (" + r.status + ")");
-  try {
-    jar().setItem(GH_TOKEN, token);
-  } catch {}
   return (await r.json()).content.sha;
 }
+
+const messageFor = (path) => (path === "zones.json" ? "Delivery zones update from admin" : "Menu update from admin");
+
+export const publish = (body, baseSha) => publishFile("items.json", body, baseSha);
