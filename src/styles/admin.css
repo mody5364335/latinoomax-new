@@ -206,3 +206,20 @@ body:has(.shell),body:has(.gate){background:#130c08}
 .content input[type=number]::-webkit-inner-spin-button,
 .content input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .content input[type=number]{-moz-appearance:textfield;appearance:textfield}
+
+/* نافذة التوكن */
+.token-card{position:fixed;inset:0;margin:auto;width:min(460px,calc(100% - 32px));height:max-content;background:#1a110b;border:1px solid var(--line);border-radius:18px;padding:22px;z-index:41;box-shadow:0 30px 80px #000000cc}
+.token-card h2{font-size:16px;margin:0 0 8px}
+.token-card .muted{line-height:1.9;margin:0 0 12px}
+.token-card a{color:#e8c98a;text-decoration:underline}
+.token-card code{background:#231710;padding:1px 5px;border-radius:5px;font-size:11px;direction:ltr;display:inline-block}
+.token-card .sheet-actions{margin-top:14px}
+
+@media(max-width:1080px){
+  .nav{flex-wrap:wrap}
+  .nav .nav-brand{display:none}
+  .nav-foot{order:-1;margin:0;flex-direction:row;gap:6px;align-items:center;flex-basis:100%;justify-content:space-between}
+  .nav-foot .primary{flex:1}
+  .nav-link{display:inline-block;font-size:10.5px;padding:8px 10px;border:1px solid var(--line);border-radius:9px}
+  .nav nav{order:2;flex-basis:100%;overflow-x:auto;padding-bottom:2px}
+}

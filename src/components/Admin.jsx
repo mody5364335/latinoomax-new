@@ -3,7 +3,7 @@ import { DRAFT, DRAFT_BASE, LOCK, read, store } from "../lib/storage.js";
 import { defaults } from "../lib/defaults.js";
 import { sectionOf } from "../lib/sections.js";
 import { valid } from "../lib/data.js";
-import { download, hash, publishFile, fetchSha, hasToken } from "../lib/adminTools.js";
+import { download, hash, publishFile, fetchSha, hasToken, setToken } from "../lib/adminTools.js";
 import { normalizeSettings } from "../lib/settings.js";
 import { siteBase } from "../lib/load.js";
 import { ZONES_DRAFT, ZONES_BASE, emptyZones, validZones, loadZones } from "../lib/zones.js";
@@ -32,6 +32,8 @@ export function Admin({ published }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
   const [settings, setSettings] = useState(false);
+  const [tokenOpen, setTokenOpen] = useState(false);
+  const [tokenDraft, setTokenDraft] = useState("");
 
   const s = { ...defaults, ...data.settings };
   const exists = !!read(LOCK, null);
@@ -116,7 +118,8 @@ export function Admin({ published }) {
       setDirty(clean);
       setMsg("اتنشر. التعديل بيظهر على الموقع خلال دقيقة تقريباً.");
     } catch (e) {
-      setErr(e.message);
+      if (e.needsToken) setTokenOpen(true);
+      else setErr(e.message);
     } finally {
       setBusy("");
     }
@@ -274,6 +277,24 @@ export function Admin({ published }) {
     e.target.value = "";
   }
 
+  function saveToken(e) {
+    e.preventDefault();
+    try {
+      setToken(tokenDraft);
+      setTokenDraft("");
+      setTokenOpen(false);
+      publishAll();
+    } catch (err) {
+      setErr(err.message);
+    }
+  }
+
+  function resetLock() {
+    if (!confirm("هيتم مسح قفل اللوحة من المتصفح ده، وتقدر تحط اسم وكلمة مرور جداد. المسودات اللي على الجهاز هتفضل زي ما هي. نكمل؟")) return;
+    localStorage.removeItem(LOCK);
+    location.reload();
+  }
+
   function restore() {
     if (!confirm("استرجاع النسخة المنشورة وإلغاء المسودات؟")) return;
     localStorage.removeItem(DRAFT);
@@ -318,6 +339,11 @@ export function Admin({ published }) {
           <p className="muted tiny">
             {hasToken() ? "توكن GitHub محفوظ في التاب ده." : "مش محتاج توكن عشان تدخل، بس محتاجه عشان تنشر."}
           </p>
+          {exists && (
+            <button type="button" className="link" onClick={resetLock}>
+              نسيت كلمة المرور؟
+            </button>
+          )}
         </div>
       </div>
     );
@@ -356,6 +382,37 @@ export function Admin({ published }) {
           onPublish={publishAll}
           busy={busy}
         />
+      )}
+      {tokenOpen && (
+        <div className="sheet-backdrop" onClick={() => setTokenOpen(false)} />
+      )}
+      {tokenOpen && (
+        <div className="token-card" role="dialog" aria-label="توكن GitHub">
+          <h2>نشر التعديلات على الموقع</h2>
+          <p className="muted">
+            النشر بيحصل من حسابك على GitHub، فمحتاج توكن لمرة واحدة في التاب ده. اعمل توكن من
+            <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener"> صفحة التوكنات </a>
+            واختار الريبو <code>latinoomax-new</code> وصلاحية <code>Contents: Read and write</code>. التوكن بيتحفظ في
+            التاب ده بس وبيتمسح لما تقفله، ومش بيتخزن في الموقع.
+          </p>
+          <form onSubmit={saveToken}>
+            <label className="field">
+              التوكن
+              <input
+                autoFocus
+                type="password"
+                value={tokenDraft}
+                onChange={(e) => setTokenDraft(e.target.value)}
+                placeholder="github_pat_..."
+                dir="ltr"
+              />
+            </label>
+            <div className="sheet-actions">
+              <button className="primary">حفظ ومتابعة النشر</button>
+              <button type="button" className="ghost" onClick={() => setTokenOpen(false)}>إلغاء</button>
+            </div>
+          </form>
+        </div>
       )}
       {settings && (
         <Settings

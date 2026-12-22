@@ -66,19 +66,25 @@ export function hasToken() {
   }
 }
 
-export function askToken() {
-  let token = (prompt("GitHub token (بيتحفظ في التاب ده بس)") || "").trim();
-  if (!token) throw Error("اتلغى النشر");
+export function setToken(token) {
+  const t = String(token || "").trim();
+  if (!t) throw Error("اكتب التوكن");
   try {
-    jar().setItem(GH_TOKEN, token);
+    jar().setItem(GH_TOKEN, t);
   } catch {}
-  return token;
+  return t;
 }
 
 // ينشر أي ملف في الريبو (items.json أو zones.json). نفس حماية المسودة القديمة:
 // لو الملف اتغير على GitHub بعد ما المسودة بدأت، النشر بيترفض بدل ما يمسح تعديل أحدث.
 export async function publishFile(path, body, baseSha) {
-  let token = jar().getItem(GH_TOKEN) || askToken();
+  let token = jar().getItem(GH_TOKEN);
+  if (!token) {
+    // مش بنفتح prompt من المتصفح: اللوحة بتعرض نافذة توكن مفهومة، وبعدها بتعيد النشر.
+    const e = Error("NEED_TOKEN");
+    e.needsToken = true;
+    throw e;
+  }
   const api = `https://api.github.com/repos/${GH_REPO}/contents/${path}`;
   const h = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
   let r = await fetch(api, { headers: h, cache: "no-store" });
