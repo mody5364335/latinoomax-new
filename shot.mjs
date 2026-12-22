@@ -1,0 +1,12 @@
+import { chromium } from "@playwright/test";
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1440, height: 950 }, locale: "ar-EG" })).newPage();
+await page.goto("http://127.0.0.1:8123/admin/");
+await page.evaluate(() => localStorage.clear());
+await page.waitForSelector("input[name=username]");
+await page.fill("input[name=username]", "m");
+await page.fill("input[name=password]", "testtest1234");
+await page.click("button.primary.full");
+await page.waitForTimeout(4500);
+await page.screenshot({ path: "/tmp/dash-note.png" });
+await browser.close();

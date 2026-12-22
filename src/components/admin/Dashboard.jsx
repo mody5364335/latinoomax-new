@@ -89,6 +89,8 @@ export function Dashboard({ items, zones, onGo }) {
         <Stat label="فتح واتساب إجمالي" value={state.ordersAll ?? "—"} loading={state.loading} />
       </section>
 
+      <p className="stats-note">الأرقام بتتجمع من أول زيارة، والرقم الصغير في أول يوم طبيعي مش عطل.</p>
+
       <section className="card wide">
         <div className="card-head">
           <h2>آخر ٧ أيام</h2>

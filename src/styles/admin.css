@@ -223,3 +223,5 @@ body:has(.shell),body:has(.gate){background:#130c08}
   .nav-link{display:inline-block;font-size:10.5px;padding:8px 10px;border:1px solid var(--line);border-radius:9px}
   .nav nav{order:2;flex-basis:100%;overflow-x:auto;padding-bottom:2px}
 }
+
+.stats-note{font-size:11px;color:#8f8069;margin:-6px 0 0}
