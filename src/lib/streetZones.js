@@ -3,6 +3,8 @@
 // وبعدها بنلف حول البيوت المختارة ونطلع شكل المنطقة، ومن غير تعارض مع المناطق المحفوظة.
 // الداتا (بيوت فاقوس + الشوارع) بتتحمل مرة واحدة وقت فتح تبويب التوصيل.
 
+import { norm } from "./format.js";
+
 export const LAT_M = 111320;
 const cosLat = (lat) => Math.cos((lat * Math.PI) / 180);
 
@@ -555,6 +557,24 @@ export function pickStreet(tap, radius = 220) {
   const done = computePickLines(pick);
   if (!done) return null;
   return done;
+}
+
+// بحث بالاسم في الشوارع، بيرجع أول تطابق لكل اسم مع نقطة في نص الشارع.
+export function searchStreets(q, limit = 8) {
+  if (!STREETS) return [];
+  // بحث عربي متسامح: ى/ي و ة/ه والحركات مش بتفرق
+  const t = norm(q);
+  if (t.length < 2) return [];
+  const seen = new Set();
+  const out = [];
+  for (const s of STREETS) {
+    if (!s.name || !norm(s.name).includes(t) || seen.has(s.name)) continue;
+    seen.add(s.name);
+    const mid = s.pts[Math.floor(s.pts.length / 2)];
+    out.push({ name: s.name, lat: mid[0], lng: mid[1] });
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 export { pointInRing, clipLine, nearestStreet, distToLine };

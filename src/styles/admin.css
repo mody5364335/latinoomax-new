@@ -194,3 +194,10 @@ body:has(.shell),body:has(.gate){background:#130c08}
 .pick-row span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick-row .ghost{padding:2px 6px;font-size:11px}
 .picks .muted{margin:6px 0 0}
+
+/* بحث الشوارع فوق الخريطة */
+.street-search{position:relative;flex:1;min-width:180px}
+.street-search input{padding:8px 11px;font-size:12px}
+.street-search ul{position:absolute;top:calc(100% + 4px);inset-inline-start:0;width:100%;margin:0;padding:4px;list-style:none;background:#170f0a;border:1px solid var(--line);border-radius:10px;z-index:5;max-height:220px;overflow:auto}
+.street-search li button{display:block;width:100%;text-align:right;background:none;color:var(--green);font-size:12px;padding:7px 9px;border-radius:7px}
+.street-search li button:hover{background:#2d1e14}
