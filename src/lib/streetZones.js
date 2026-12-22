@@ -302,6 +302,38 @@ function traceRings(m, W, H) {
   }
   return rings;
 }
+// تنعيم حقيقي للحواف: إعادة توزيع النقط بمسافات ثابتة، بعدها متوسط متحرك
+// دائري بيلغي التعرجات الصغيرة، فالشكل يطلع خطوط منحنية مش درج مربعات.
+function smoothOutline(ring, stepM = 6, windowM = 55) {
+  if (!ring || ring.length < 4) return ring;
+  const cx = LAT_M * cosLat(ring[0][0]);
+  const pts = ring.map((p) => [p[1] * cx, p[0] * LAT_M]);
+  const res = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    if (!len) continue;
+    for (let t = 0; t < len; t += stepM) res.push([a[0] + (dx * t) / len, a[1] + (dy * t) / len]);
+  }
+  if (res.length < 8) return ring;
+  const k = Math.max(1, Math.round(windowM / stepM / 2));
+  let cur = res;
+  for (let pass = 0; pass < 2; pass++) {
+    const out = [];
+    for (let i = 0; i < cur.length; i++) {
+      let sx = 0, sy = 0;
+      for (let j = -k; j <= k; j++) {
+        const q = cur[(i + j + cur.length) % cur.length];
+        sx += q[0]; sy += q[1];
+      }
+      out.push([sx / (2 * k + 1), sy / (2 * k + 1)]);
+    }
+    cur = out;
+  }
+  return rdpMeters(cur.map((q) => [q[1] / LAT_M, q[0] / cx]), 1.5);
+}
+
 function rdpMeters(pts, eps) {
   if (pts.length < 3) return pts;
   const cx = LAT_M * cosLat(pts[0][0]);
@@ -549,6 +581,212 @@ function computePickLines(pick) {
   pick.segs = segs.concat(side);
   pick.ways = used;
   return pick;
+}
+
+// تنعيم الشكل: شايكن (كل حرف بيتقسم لنقطتين) — بيشيل الدرج اللي كان طالع من الشبكة.
+export function smoothRing(ring, iters = 3) {
+  let r = ring;
+  for (let k = 0; k < iters; k++) {
+    const out = [];
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i], b = r[(i + 1) % r.length];
+      out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+      out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+    }
+    r = out;
+  }
+  return r;
+}
+
+// الشارع كله بالطول: كل الأجزاء اللي بنفس الاسم، من غير تقطيع بنصف قطر.
+// لو فيه أكتر من شارع قريب من الدوسة، بناخد الأطول بينهم (الشارع الرئيسي) مش الحارة.
+export function pickWholeStreet(tap, maxM = 60) {
+  if (!STREETS) return null;
+  const cx = LAT_M * cosLat(tap[0]);
+  const near = new Map();
+  for (let i = 0; i < STREETS.length; i++) {
+    const st = STREETS[i];
+    const d = distToLine(tap, st.pts);
+    if (d > maxM) continue;
+    let len = 0;
+    for (let k = 1; k < st.pts.length; k++) {
+      const dy = (st.pts[k][0] - st.pts[k - 1][0]) * LAT_M;
+      const dx = (st.pts[k][1] - st.pts[k - 1][1]) * cx;
+      len += Math.hypot(dx, dy);
+    }
+    const key = st.name ? "n:" + st.name : "i:" + i;
+    const cur = near.get(key);
+    if (cur) {
+      if (d < cur.dist) cur.dist = d;
+      cur.len += len;
+      cur.idx.push(i);
+    } else near.set(key, { dist: d, len, name: st.name || "", idx: [i] });
+  }
+  if (!near.size) return null;
+  // الشارع اللي بيتحدد: الأطول فيهم مع خصم بسيط للمسافة. دوسة على الشارع الرئيسي
+  // بترجّحه على الحارة الضيقة اللي جنبه، والدوسة على شارع متوسط قريب بتفضل هي.
+  let best = null, bestScore = -1;
+  for (const v of near.values()) {
+    const score = v.len / (1 + Math.pow(v.dist / 15, 2));
+    if (score > bestScore) { bestScore = score; best = v; }
+  }
+  if (!best) return null;
+  const segs = [];
+  const ways = new Set();
+  for (const i of best.idx) { segs.push(STREETS[i].pts); ways.add(i); }
+  return { name: best.name, tap, segs, ways };
+}
+
+// ممر بعرض معين حوالين الشوارع: الشكل النهائي للمنطقة في الوضع اليدوي.
+export function corridorRing(segs, bandM = 40, taken = [], cellM = 6) {
+  if (!segs.length) return { empty: true };
+  let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+  for (const seg of segs)
+    for (const p of seg) {
+      if (p[0] < minLat) minLat = p[0];
+      if (p[0] > maxLat) maxLat = p[0];
+      if (p[1] < minLng) minLng = p[1];
+      if (p[1] > maxLng) maxLng = p[1];
+    }
+  const padLat = (bandM + cellM * 3) / LAT_M;
+  const padLng = (bandM + cellM * 3) / (LAT_M * cosLat(minLat));
+  minLat -= padLat; maxLat += padLat; minLng -= padLng; maxLng += padLng;
+  let cellLat = cellM / LAT_M, cellLng = cellM / (LAT_M * cosLat(minLat));
+  let W = Math.ceil((maxLng - minLng) / cellLng), H = Math.ceil((maxLat - minLat) / cellLat);
+  // شارع طويل أو اسمه متكرر في مكانين بعيدين بيكبّر الشبكة؛ بنوسّع الخلية بدل ما نفشل.
+  while (W * H > 700000 && cellM < 60) {
+    cellM *= 1.4;
+    cellLat = cellM / LAT_M;
+    cellLng = cellM / (LAT_M * cosLat(minLat));
+    W = Math.ceil((maxLng - minLng) / cellLng);
+    H = Math.ceil((maxLat - minLat) / cellLat);
+  }
+  if (!W || !H || W * H > 1400000) return { failed: true };
+  let m = new Uint8Array(W * H);
+  const cx = LAT_M * cosLat(minLat);
+  for (let y = 0; y < H; y++) {
+    const lat = minLat + (y + 0.5) * cellLat;
+    for (let x = 0; x < W; x++) {
+      const lng = minLng + (x + 0.5) * cellLng;
+      for (const seg of segs) {
+        let hit = false;
+        for (let i = 0; i < seg.length - 1 && !hit; i++) {
+          if (distPointSeg([lat, lng], seg[i], seg[i + 1]) <= bandM) hit = true;
+        }
+        if (hit) { m[y * W + x] = 1; break; }
+      }
+    }
+  }
+  // تنظيف: اقفل الثقوب الصغيرة وامسح الشعيرات
+  m = erodeGrid(dilateGrid(m, W, H, 1), W, H, 1);
+  const avoid = taken || [];
+  if (avoid.length) {
+    const bad = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const lat = minLat + (y + 0.5) * cellLat, lng = minLng + (x + 0.5) * cellLng;
+      for (const ring of avoid) if (pointInRing(lat, lng, ring)) { bad[y * W + x] = 1; break; }
+    }
+    const badD = dilateGrid(bad, W, H, 1);
+    for (let i = 0; i < W * H; i++) if (badD[i]) m[i] = 0;
+    const res = labelComponents(m, W, H);
+    if (res.n > 1) {
+      const counts = new Array(res.n).fill(0);
+      for (let i = 0; i < W * H; i++) if (m[i]) counts[res.lab[i]]++;
+      let best = 0;
+      for (let c = 1; c < res.n; c++) if (counts[c] > counts[best]) best = c;
+      for (let i = 0; i < W * H; i++) if (m[i] && res.lab[i] !== best) m[i] = 0;
+    }
+  }
+  const rings = traceRings(m, W, H);
+  if (!rings.length) return { empty: true };
+  rings.sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)));
+  const toLatLng = (r) => r.map((q) => [minLat + q[1] * cellLat, minLng + q[0] * cellLng]);
+  let ring = smoothOutline(toLatLng(rings[0]), 6, 45);
+  if (!ring || ring.length < 3) ring = toLatLng(rings[0]);
+  if (ring.length < 3) return { failed: true };
+  return { ring };
+}
+
+// الوضع التلقائي: من نقطة الضغط، بنلاقي الكتلة المبنية القريبة ونضمها كلها،
+// ولو النقطة على أرض فاضية بنمد الشكل لحد حدود الكتلة المبنية عشان مايبقاش جزيرة مقطوعة.
+export function autoArea(tap, taken = [], opts = {}) {
+  if (!BUILDINGS) return { failed: true };
+  const reach = opts.reach || 1100;
+  const cellM = opts.cell || 12;
+  const padLat = reach / LAT_M, padLng = reach / (LAT_M * cosLat(tap[0]));
+  const minLat = tap[0] - padLat, maxLat = tap[0] + padLat;
+  const minLng = tap[1] - padLng, maxLng = tap[1] + padLng;
+  const cellLat = cellM / LAT_M, cellLng = cellM / (LAT_M * cosLat(minLat));
+  const W = Math.ceil((maxLng - minLng) / cellLng), H = Math.ceil((maxLat - minLat) / cellLat);
+  const gx = (lng) => Math.min(W - 1, Math.max(0, Math.floor((lng - minLng) / cellLng)));
+  const gy = (lat) => Math.min(H - 1, Math.max(0, Math.floor((lat - minLat) / cellLat)));
+  let m = new Uint8Array(W * H);
+  for (let i = 0; i < CENTROIDS.length; i++) {
+    const c = CENTROIDS[i];
+    if (c[0] < minLat || c[0] > maxLat || c[1] < minLng || c[1] > maxLng) continue;
+    m[gy(c[0]) * W + gx(c[1])] = 1;
+  }
+  m = dilateGrid(m, W, H, 1);
+  const res = labelComponents(m, W, H);
+  if (!res.n) return { empty: true };
+  const tx = gx(tap[1]), ty = gy(tap[0]);
+  // أقرب كتلة مبنية للنقطة
+  let best = -1, bestD = Infinity;
+  const cellsOf = new Map();
+  for (let i = 0; i < W * H; i++) {
+    if (!m[i]) continue;
+    const lab = res.lab[i];
+    if (!cellsOf.has(lab)) cellsOf.set(lab, []);
+    cellsOf.get(lab).push(i);
+  }
+  // بنختار أقرب كتلة مبنية معتبرة (مش بيت لوحده في نص الصحرا)، ولو مفيش، أكبر كتلة.
+  let biggest = -1, biggestN = 0;
+  for (const [lab, cells] of cellsOf) {
+    if (cells.length > biggestN) { biggestN = cells.length; biggest = lab; }
+  }
+  const MIN_CELLS = 25;
+  // لو النقطة جوه كتلة مبنية معتبرة، ناخدها. لو على أرض فاضية، نضمها لأكبر كتلة مبنية
+  // قريبة (وسط البلد) ونمد الشكل لحد حدودها.
+  const tapCell = ty * W + tx;
+  const tapLab = m[tapCell] ? res.lab[tapCell] : -1;
+  if (tapLab >= 0 && (cellsOf.get(tapLab) || []).length >= MIN_CELLS) {
+    best = tapLab;
+  } else if (biggest >= 0) {
+    best = biggest;
+  }
+  if (best < 0) return { empty: true };
+  // الشكل = الكتلة المبنية بحدودها. لو الدوسة على أرض فاضية بناخد أقرب كتلة مبنية
+  // ونمشي على حدها بالظبط، من غير وصلة رفيعة ولا ذيل داخل الشكل.
+  let shape = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) if (m[i] && res.lab[i] === best) shape[i] = 1;
+  shape = erodeGrid(dilateGrid(shape, W, H, 2), W, H, 2);
+  const avoid = taken || [];
+  if (avoid.length) {
+    const bad = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const lat = minLat + (y + 0.5) * cellLat, lng = minLng + (x + 0.5) * cellLng;
+      for (const ring of avoid) if (pointInRing(lat, lng, ring)) { bad[y * W + x] = 1; break; }
+    }
+    const badD = dilateGrid(bad, W, H, 1);
+    for (let i = 0; i < W * H; i++) if (badD[i]) shape[i] = 0;
+  }
+  const rings = traceRings(shape, W, H);
+  if (!rings.length) return { empty: true };
+  rings.sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)));
+  const toLatLng = (r) => r.map((q) => [minLat + q[1] * cellLat, minLng + q[0] * cellLng]);
+  const ring = smoothOutline(toLatLng(rings[0]), 6, 55);
+  if (ring.length < 3) return { failed: true };
+  // اسم مقترح: أشهر اسم شارع جوه الشكل
+  const names = new Map();
+  for (const s of STREETS) {
+    if (!s.name) continue;
+    const mid = s.pts[Math.floor(s.pts.length / 2)];
+    if (pointInRing(mid[0], mid[1], ring)) names.set(s.name, (names.get(s.name) || 0) + 1);
+  }
+  let label = "";
+  let top = 0;
+  for (const [n, c] of names) if (c > top) { top = c; label = n; }
+  return { ring, label };
 }
 
 // أقرب شارع لنقطة الضغط، مع الشارع المقطوع حوالين النقطة والشوارع الفرعية.

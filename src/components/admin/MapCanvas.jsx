@@ -51,6 +51,7 @@ export function MapCanvas({
   fitKey,
   draw,
   drawKey,
+  resetKey = 0,
 }) {
   const box = useRef(null);
   const canvas = useRef(null);
@@ -83,6 +84,13 @@ export function MapCanvas({
   useEffect(() => {
     setView((v) => (v.lat === center[0] && v.lng === center[1] ? v : { ...v, lat: center[0], lng: center[1] }));
   }, [center[0], center[1]]);
+
+  // رجوع لزوم البداية (بيستخدم عند تبديل وضع التحديد)
+  useEffect(() => {
+    if (!resetKey) return;
+    setView({ lat: center[0], lng: center[1], z: zoom });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey]);
 
   const clampZ = (z) => Math.min(MAX_Z, Math.max(3, z));
 
