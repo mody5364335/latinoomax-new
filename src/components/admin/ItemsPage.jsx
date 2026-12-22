@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { money, norm } from "../../lib/format.js";
+import { arNum, money, norm } from "../../lib/format.js";
 import { sectionOf, sectionTitle, categoryRank, catKey } from "../../lib/sections.js";
 import { Photo } from "../Photo.jsx";
 import { ItemEditor } from "./ItemEditor.jsx";
@@ -62,7 +62,7 @@ export function ItemsPage({ data, update, setErr }) {
         <div>
           <p className="eyebrow">المنيو</p>
           <h1>{q ? "نتايج البحث" : cat || "كل الأصناف"}</h1>
-          <p className="lead">{q ? list.length + " نتيجة" : list.length + " صنف"}</p>
+          <p className="lead">{q ? arNum(list.length) + " نتيجة" : arNum(list.length) + " صنف"}</p>
         </div>
         <button
           className="accent"
@@ -97,7 +97,7 @@ export function ItemsPage({ data, update, setErr }) {
             )}
           </label>
           <button className={"cat" + (!active ? " active" : "")} onClick={() => { setCat(""); setQuery(""); }}>
-            كل الأصناف <b>{items.length}</b>
+            كل الأصناف <b>{arNum(items.length)}</b>
           </button>
           {SECTIONS.map((s) => {
             const g = groups.filter((x) => x.section === s);
@@ -111,7 +111,7 @@ export function ItemsPage({ data, update, setErr }) {
                     className={"cat" + (active === x.name ? " active" : "")}
                     onClick={() => { setCat(x.name); setQuery(""); }}
                   >
-                    {x.name} <b>{x.count}</b>
+                    {x.name} <b>{arNum(x.count)}</b>
                   </button>
                 ))}
               </div>

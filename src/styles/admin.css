@@ -201,3 +201,8 @@ body:has(.shell),body:has(.gate){background:#130c08}
 .street-search ul{position:absolute;top:calc(100% + 4px);inset-inline-start:0;width:100%;margin:0;padding:4px;list-style:none;background:#170f0a;border:1px solid var(--line);border-radius:10px;z-index:5;max-height:220px;overflow:auto}
 .street-search li button{display:block;width:100%;text-align:right;background:none;color:var(--green);font-size:12px;padding:7px 9px;border-radius:7px}
 .street-search li button:hover{background:#2d1e14}
+
+/* مفيش أسهم على حقول الأرقام */
+.content input[type=number]::-webkit-inner-spin-button,
+.content input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.content input[type=number]{-moz-appearance:textfield;appearance:textfield}

@@ -12,6 +12,12 @@ test("the floating wall opens a photo with the place info and closes again", asy
   // الصور كلها من المنيو نفسه، مفيش أي صورة مولّدة
   const srcs = await shots.evaluateAll((els) => els.map((e) => e.querySelector("img").getAttribute("src")));
   expect(srcs.every((s) => s.startsWith("photos/web/") && !s.includes("ai_"))).toBe(true);
+  // استنى لحد ما كل صورة تحمّل، لأن naturalWidth بيساوي صفر قبل كده
+  await page.waitForFunction(
+    () => [...document.querySelectorAll(".shot img")].every((i) => i.complete && i.naturalWidth > 0),
+    null,
+    { timeout: 20000 }
+  );
   // كل صورة محتفظة بشكلها: نسبة الصورة زي نسبتها الأصلية، وفيه طولية وعرضية
   const shapes = await shots.evaluateAll((els) =>
     els.map((e) => {

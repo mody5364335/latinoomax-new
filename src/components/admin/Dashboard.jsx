@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { readCount, readDays } from "../../lib/stats.js";
-import { money } from "../../lib/format.js";
+import { arNum, money } from "../../lib/format.js";
 
 function Stat({ label, value, hint, loading }) {
   return (
     <div className="stat">
       <span>{label}</span>
-      <b>{loading ? "…" : value}</b>
+      <b>{loading ? "…" : typeof value === "number" ? arNum(value) : value}</b>
       {hint && <small>{hint}</small>}
     </div>
   );
@@ -111,9 +111,9 @@ export function Dashboard({ items, zones, onGo }) {
             <button className="link" onClick={() => onGo("items")}>افتح المنيو ←</button>
           </div>
           <div className="rows">
-            <div className="row"><span>أصناف متاحة</span><b>{available}</b></div>
-            <div className="row"><span>أصناف مخفية</span><b>{hidden}</b></div>
-            <div className="row"><span>عدد الأقسام</span><b>{cats}</b></div>
+            <div className="row"><span>أصناف متاحة</span><b>{arNum(available)}</b></div>
+            <div className="row"><span>أصناف مخفية</span><b>{arNum(hidden)}</b></div>
+            <div className="row"><span>عدد الأقسام</span><b>{arNum(cats)}</b></div>
           </div>
         </section>
         <section className="card">
@@ -122,7 +122,7 @@ export function Dashboard({ items, zones, onGo }) {
             <button className="link" onClick={() => onGo("zones")}>افتح المناطق ←</button>
           </div>
           <div className="rows">
-            <div className="row"><span>مناطق محددة</span><b>{zones.zones.length}</b></div>
+            <div className="row"><span>مناطق محددة</span><b>{arNum(zones.zones.length)}</b></div>
             <div className="row">
               <span>أسعار التوصيل</span>
               <b>{prices.length ? money(Math.min(...prices)) + " – " + money(Math.max(...prices)) : "لسه مفيش"}</b>

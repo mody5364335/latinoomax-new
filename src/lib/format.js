@@ -30,3 +30,7 @@ export const url = (s) => {
     return "";
   }
 };
+
+// أرقام عربية-هندية في اللوحة، عشان الأرقام ماتبقاش مخلوطة
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+export const arNum = (n) => String(n ?? "").replace(/[0-9]/g, (d) => AR_DIGITS[+d]);

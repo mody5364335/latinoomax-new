@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { money } from "../../lib/format.js";
+import { arNum, money } from "../../lib/format.js";
 import { siteBase } from "../../lib/load.js";
 import { MapCanvas } from "./MapCanvas.jsx";
+import { MoneyInput, toArabicDigits, toLatinDigits } from "./MoneyInput.jsx";
 import { zoneColors, zonesCenter } from "../../lib/zones.js";
 import {
   buildings,
@@ -311,10 +312,12 @@ export function StreetZones({ zones, updateZones, setErr }) {
           </label>
           <label className="field">
             سعر التوصيل (ج.م)
-            <input type="number" min="0" step="1" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="15" />
+            <MoneyInput value={price} onChange={setPrice} placeholder="١٥" />
           </label>
           <p className="muted">
-            {picks.length ? `${picked.length} بيت داخل التحديد · ${picks.length} شارع` : "اضغط على شارع في الخريطة للبدء"}
+            {picks.length
+              ? `${arNum(picked.length)} بيت داخل التحديد · ${arNum(picks.length)} شارع`
+              : "اضغط على شارع في الخريطة للبدء"}
           </p>
           {insideZone && (
             <p className="warn">الشارع المختار داخل منطقة «{insideZone}» بالفعل. الجزء المتداخل سيُستبعد من المنطقة الجديدة.</p>
@@ -368,10 +371,15 @@ export function StreetZones({ zones, updateZones, setErr }) {
                 </label>
                 <label className="field">
                   سعر التوصيل (ج.م)
-                  <input type="number" min="0" defaultValue={z.price} onBlur={(e) => {
-                    const v = Math.max(0, Number(e.target.value) || 0);
-                    if (v !== z.price) saveZone({ ...z, price: v });
-                  }} />
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    defaultValue={toArabicDigits(z.price)}
+                    onBlur={(e) => {
+                      const v = Math.max(0, Number(toLatinDigits(e.target.value)) || 0);
+                      if (v !== z.price) saveZone({ ...z, price: v });
+                    }}
+                  />
                 </label>
                 <div className="sheet-actions">
                   <button className="danger" onClick={() => removeZone(z)}>حذف المنطقة</button>

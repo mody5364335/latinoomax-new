@@ -1,4 +1,5 @@
 import React from "react";
+import { arNum } from "../../lib/format.js";
 import { StreetZones } from "./StreetZones.jsx";
 
 // تبويب التوصيل: الغلاف بس. المحرر نفسه في StreetZones.
@@ -11,7 +12,9 @@ export function ZonesPage({ zones, updateZones, setErr }) {
           <p className="eyebrow">التوصيل</p>
           <h1>مناطق التوصيل</h1>
           <p className="lead">
-            {count ? count + " منطقة محددة · الرسوم بتتحسب للعميل على الخريطة" : "دوس على الشارع في الخريطة وابدأ أول منطقة"}
+            {count
+              ? arNum(count) + " منطقة محددة · الرسوم تُحسب للعميل على الخريطة"
+              : "اضغط على الشارع في الخريطة وابدأ أول منطقة"}
           </p>
         </div>
         <div className="head-actions">
