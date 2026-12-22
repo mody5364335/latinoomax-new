@@ -1013,7 +1013,8 @@ export function Menu({ data }) {
                 </div>
               )}
               {/* تنبيه رسوم التوصيل ملوش لازمة في طلب ترابيزة (صالة)؛ بيفضل ظاهر للدليفري والتيك أواي */}
-              {!table && <p className="notice">{s.deliveryDisclaimer}</p>}
+              {/* تنبيه "الأسعار بدون رسوم التوصيل" بيتشال لما رسوم المنطقة بتتحسب، عشان مايقولش حاجتين متضادتين */}
+              {!table && fee === null && <p className="notice">{s.deliveryDisclaimer}</p>}
               <form onSubmit={checkout}>
                 <h3>{t("orderDetails")}</h3>
                 <div className="order-types">

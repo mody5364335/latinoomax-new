@@ -20,11 +20,11 @@ async function openAdmin(page, problems) {
     if (/Content Security Policy|violates/i.test(m.text())) problems.push("csp: " + m.text());
   });
   page.on("dialog", (d) => (d.type() === "prompt" ? d.accept("ghp_test_token") : d.accept()));
-  await page.goto("/admin.html");
+  await page.goto("/admin/");
   await page.fill("input[name=username]", "tester");
   await page.fill("input[name=password]", "correct horse battery");
-  await page.locator("form.login button.primary").click();
-  await expect(page.getByRole("button", { name: "نشر على الموقع" })).toBeVisible();
+  await page.locator("form button.primary").click();
+  await expect(page.locator(".nav-item").first()).toBeVisible();
 }
 
 // Fake GitHub API: GET returns `remoteSha`, PUT records the request body.
@@ -63,6 +63,8 @@ async function importExcel(page, tmp) {
   fs.mkdirSync(tmp, { recursive: true });
   const file = tmp + "/import.xlsx";
   fs.writeFileSync(file, XLSX.write(wb, { type: "buffer", bookType: "xlsx" }));
+  // استيراد Excel في صفحة الإعدادات
+  await page.locator(".nav-item").nth(3).click();
   await page.locator("input[type=file]").setInputFiles(file);
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("latino-draft-v1") || "null")?.items[0].price))
@@ -79,8 +81,8 @@ test("admin: Excel import works, draft remembers its base, publish sends the mat
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("latino-draft-base-v1") || "null")?.sha))
     .toBe(SERVED_SHA);
-  await page.getByRole("button", { name: "نشر على الموقع" }).click();
-  await expect(page.getByText("اتنشر.")).toBeVisible();
+  await page.getByRole("button", { name: "نشر التعديلات" }).first().click();
+  await expect(page.locator(".flash")).toContainText("اتنشر.");
   expect(puts).toHaveLength(1);
   expect(puts[0].sha).toBe(SERVED_SHA);
   expect(JSON.parse(Buffer.from(puts[0].content, "base64").toString()).items[0].price).toBe(4321);
@@ -96,8 +98,8 @@ test("admin: publish is refused when the site changed after the draft was starte
   await mockGithub(page, "someone-else-published-0000000000000000", puts);
   await importExcel(page, info.outputDir);
   await expect.poll(() => page.evaluate(() => !!localStorage.getItem("latino-draft-base-v1"))).toBe(true);
-  await page.getByRole("button", { name: "نشر على الموقع" }).click();
-  await expect(page.getByText("الموقع اتعدل بعد ما بدأت المسودة")).toBeVisible();
+  await page.getByRole("button", { name: "نشر التعديلات" }).first().click();
+  await expect(page.locator(".flash.bad")).toContainText("الموقع اتعدل بعد ما بدأت المسودة");
   expect(puts).toHaveLength(0);
   expect(problems).toEqual([]);
 });
