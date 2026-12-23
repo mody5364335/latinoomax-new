@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { DRAFT, DRAFT_BASE, LOCK, read, store } from "../lib/storage.js";
+import { DRAFT, DRAFT_BASE, DRAFT_SNAPSHOT, LOCK, read, store } from "../lib/storage.js";
 import { defaults } from "../lib/defaults.js";
 import { sectionOf } from "../lib/sections.js";
 import { valid } from "../lib/data.js";
-import { download, hash, publishFile, fetchSha, hasToken, setToken } from "../lib/adminTools.js";
+import { arNum } from "../lib/format.js";
+import { download, hash, publishFile, readRepoFile, fetchSha, hasToken, setToken } from "../lib/adminTools.js";
+import { mergeMenu } from "../lib/merge.js";
 import { normalizeSettings } from "../lib/settings.js";
 import { siteBase } from "../lib/load.js";
 import { ZONES_DRAFT, ZONES_BASE, emptyZones, validZones, loadZones } from "../lib/zones.js";
@@ -15,6 +17,39 @@ import { ZonesPage } from "./admin/ZonesPage.jsx";
 import { ToolsPage } from "./admin/ToolsPage.jsx";
 
 const DIRTY = "latino-admin-dirty-v1";
+
+// أسماء خانات المنيو اللي بتظهر في ملخص النشر.
+const FIELD_LABELS = {
+  price: "سعر",
+  available: "إظهار/إخفاء",
+  name: "اسم",
+  description: "وصف",
+  image: "صورة",
+  category: "قسم",
+  section: "ركن",
+  variant: "حجم/وصف",
+  group: "مجموعة أحجام",
+  size: "حجم",
+  priority: "ترتيب",
+  offer: "عرض",
+  featured: "بطاقة واجهة",
+  featuredTitle: "عنوان بطاقة",
+  featuredBadge: "شارة بطاقة",
+  featuredPriority: "ترتيب بطاقة",
+  addonIds: "إضافات",
+  currency: "عملة",
+};
+
+// ملخص عربي للي اتنشر فعلًا، عشان يبان إن النشر مسّ حاجات معينة بس.
+function summaryText(s) {
+  if (!s.total) return "مفيش تعديلات جديدة عن النسخة المنشورة.";
+  let parts = Object.entries(s.fields).map(([k, n]) => (FIELD_LABELS[k] || k) + ": " + arNum(n));
+  if (s.settings) parts.push("إعدادات: " + arNum(s.settings));
+  if (s.added) parts.push("أصناف جديدة: " + arNum(s.added));
+  if (s.removed) parts.push("أصناف محذوفة: " + arNum(s.removed));
+  if (s.skipped.length) parts.push("أصناف سيبتها زي ما هي: " + arNum(s.skipped.length));
+  return "اللي اتنشر: " + parts.join("، ") + ".";
+}
 
 export function Admin({ published }) {
   const [unlocked, setUnlocked] = useState(false);
@@ -50,14 +85,22 @@ export function Admin({ published }) {
     };
   }, []);
 
-  function update(next) {
+  // اللقطة اللي المسودة بدأت منها = المنيو المنشور وقت ما المسودة اتفتحت.
+  // النشر بيدمج تعديلاتك عليها، فمش بيمسح حاجة اللوحة ما شايفهاش.
+  function captureBase() {
     try {
-      const fresh = localStorage.getItem(DRAFT) === null;
+      store(DRAFT_SNAPSHOT, published);
+    } catch {}
+    fetchSha("items.json")
+      .then((sha) => store(DRAFT_BASE, { sha, at: new Date().toISOString() }))
+      .catch(() => {});
+  }
+
+  function update(next, opts = {}) {
+    try {
+      const fresh = localStorage.getItem(DRAFT) === null || opts.rebase;
       store(DRAFT, next);
-      if (fresh && !read(DRAFT_BASE, null))
-        fetchSha("items.json")
-          .then((sha) => store(DRAFT_BASE, { sha }))
-          .catch(() => {});
+      if (fresh) captureBase();
       setData(next);
       setDirty((d) => {
         const v = { ...d, items: true };
@@ -97,27 +140,61 @@ export function Admin({ published }) {
   async function publishAll() {
     setErr("");
     setMsg("");
-    const jobs = [];
-    if (dirty.items) jobs.push(["items.json", JSON.stringify(data, null, 2), read(DRAFT_BASE, null)?.sha || ""]);
-    if (dirty.zones && zones)
-      jobs.push([
-        "zones.json",
-        JSON.stringify({ ...zones, updated: new Date().toISOString() }, null, 2),
-        read(ZONES_BASE, null)?.sha || "",
-      ]);
-    if (!jobs.length) return;
+    const items = !!dirty.items,
+      zonesJob = !!(dirty.zones && zones);
+    if (!items && !zonesJob) return;
     setBusy("جاري النشر…");
+    let note = "";
+    let itemsDone = false;
     try {
-      for (const [path, body, base] of jobs) {
-        const sha = await publishFile(path, body, base);
-        if (path === "items.json") store(DRAFT_BASE, { sha });
-        else store(ZONES_BASE, { sha });
+      if (items) {
+        // مش بننشر المسودة زي ما هي. بنقرا المنيو المنشور دلوقتي من الريبو،
+        // ونحط عليه الفرق اللي إنت عملته في اللوحة بس.
+        const base = read(DRAFT_SNAPSHOT, null);
+        if (!base)
+          throw Error(
+            "المسودة اللي على الجهاز ده قديمة ومبنية على نسخة قديمة من الموقع، ومش قادر أتأكد إن النشر مش هيمسح تعديلات أحدث. " +
+              "اضغط «استرجاع النسخة المنشورة» وابدأ تعديلاتك من جديد، أو صدّر المسودة الأول لو عايز تحتفظ بيها."
+          );
+        const baseSha = read(DRAFT_BASE, null)?.sha || "";
+        const remote = await readRepoFile("items.json");
+        const { merged, summary } = mergeMenu(base, data, remote.data);
+        if (summary.total === 0) {
+          store(DRAFT, merged);
+          store(DRAFT_SNAPSHOT, merged);
+          store(DRAFT_BASE, { sha: remote.sha, at: new Date().toISOString() });
+          setData(merged);
+          note = "مفيش تعديلات جديدة عن النسخة المنشورة.";
+        } else {
+          const sha = await publishFile("items.json", JSON.stringify(merged, null, 2), remote.sha);
+          store(DRAFT, merged);
+          store(DRAFT_SNAPSHOT, merged);
+          store(DRAFT_BASE, { sha, at: new Date().toISOString() });
+          setData(merged);
+          note = summaryText(summary);
+          if (baseSha && baseSha !== remote.sha)
+            note = "الموقع كان اتعدل بعد ما بدأت المسودة، فتعديلاتك اتحسبت على النسخة الأحدث. " + note;
+        }
+        itemsDone = true;
+      }
+      if (zonesJob) {
+        const sha = await publishFile(
+          "zones.json",
+          JSON.stringify({ ...zones, updated: new Date().toISOString() }, null, 2),
+          read(ZONES_BASE, null)?.sha || ""
+        );
+        store(ZONES_BASE, { sha });
       }
       const clean = { items: false, zones: false };
       store(DIRTY, clean);
       setDirty(clean);
-      setMsg("اتنشر. التعديل بيظهر على الموقع خلال دقيقة تقريباً.");
+      setMsg("اتنشر. التعديل بيظهر على الموقع خلال دقيقة تقريباً. " + note);
     } catch (e) {
+      if (itemsDone) {
+        const clean = { items: false, zones: !!dirty.zones };
+        store(DIRTY, clean);
+        setDirty(clean);
+      }
       if (e.needsToken) setTokenOpen(true);
       else setErr(e.message);
     } finally {
@@ -270,7 +347,8 @@ export function Admin({ published }) {
         }
         valid(d);
       }
-      if (confirm("استبدال المسودة بـ " + d.items.length + " صنف؟ صدّر نسخة احتياطية أولاً.")) update(d);
+      if (confirm("استبدال المسودة بـ " + d.items.length + " صنف؟ النشر بعد كده بيحط الملف ده مكان المنيو المنشور بالكامل، بالصور والأوصاف اللي فيه. صدّر نسخة احتياطية أولاً."))
+        update(d, { rebase: true });
     } catch (e) {
       setErr(e.message);
     }
@@ -299,6 +377,7 @@ export function Admin({ published }) {
     if (!confirm("استرجاع النسخة المنشورة وإلغاء المسودات؟")) return;
     localStorage.removeItem(DRAFT);
     localStorage.removeItem(DRAFT_BASE);
+    localStorage.removeItem(DRAFT_SNAPSHOT);
     localStorage.removeItem(ZONES_DRAFT);
     localStorage.removeItem(ZONES_BASE);
     const clean = { items: false, zones: false };
@@ -381,6 +460,15 @@ export function Admin({ published }) {
           dirty={dirty}
           onPublish={publishAll}
           busy={busy}
+          draftAt={(() => {
+            const at = read(DRAFT_BASE, null)?.at;
+            if (!at) return "";
+            try {
+              return new Date(at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
+            } catch {
+              return "";
+            }
+          })()}
         />
       )}
       {tokenOpen && (
