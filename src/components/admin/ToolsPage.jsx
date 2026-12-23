@@ -2,7 +2,7 @@ import React from "react";
 import { defaults } from "../../lib/defaults.js";
 import { forgetToken, hasToken } from "../../lib/adminTools.js";
 
-export function ToolsPage({ s, onSettings, onExport, onImport, onRestore, msg, err, dirty, onPublish, busy }) {
+export function ToolsPage({ s, onSettings, onExport, onImport, onRestore, msg, err, dirty, onPublish, busy, draftAt }) {
   return (
     <div className="page">
       <div className="page-head">
@@ -43,6 +43,12 @@ export function ToolsPage({ s, onSettings, onExport, onImport, onRestore, msg, e
             مسح توكن GitHub من الجهاز
           </button>
         </div>
+        <p className="foot-note">
+          النشر بيبعت التعديلات اللي إنت عملتها في اللوحة بس، وبيحطها على آخر نسخة منشورة. حاجة زي صور الأصناف
+          وأوصافها اللي جاية من الموقع مش بتتلمس إلا لو إنت عدلتها بنفسك. لو المسودة قديمة على الجهاز ده،
+          اللوحة بتطلب منك ترجع للنسخة المنشورة الأول.
+          {draftAt ? " المسودة دي مبنية على نسخة الموقع من " + draftAt + "." : ""}
+        </p>
         <p className="foot-note">
           النشر محتاج GitHub token مرة واحدة في التاب ده ({hasToken() ? "محفوظ في التاب" : "لسه مش محفوظ"}). التوكن
           بيتمسح أول ما تقفل التاب. القفل المحلي للوحة مش حماية سيرفر: أي حد عنده التوكن ووصول للريبو هو اللي بينشر.
