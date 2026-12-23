@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { DRAFT, DRAFT_BASE, DRAFT_SNAPSHOT, LOCK, read, store } from "../lib/storage.js";
+import { DRAFT, DRAFT_BASE, DRAFT_BACKUP, DRAFT_SNAPSHOT, LOCK, read, store } from "../lib/storage.js";
 import { defaults } from "../lib/defaults.js";
 import { sectionOf } from "../lib/sections.js";
 import { valid } from "../lib/data.js";
@@ -153,8 +153,10 @@ export function Admin({ published }) {
         const base = read(DRAFT_SNAPSHOT, null);
         if (!base)
           throw Error(
-            "المسودة اللي على الجهاز ده قديمة ومبنية على نسخة قديمة من الموقع، ومش قادر أتأكد إن النشر مش هيمسح تعديلات أحدث. " +
-              "اضغط «استرجاع النسخة المنشورة» وابدأ تعديلاتك من جديد، أو صدّر المسودة الأول لو عايز تحتفظ بيها."
+            "المسودة اللي على الجهاز ده قديمة ومبنية على نسخة من الموقع من قبل التحديث الأخير، فمش هينفع تنشر منها. " +
+              "مفيش حاجة هتضيع: مسودتك بتتحفظ في نسخة احتياطية على الجهاز أول ما تضغط «استرجاع النسخة المنشورة»، " +
+              "وتقدر تصدّرها من تاب الإعدادات في أي وقت. اضغط «استرجاع النسخة المنشورة» عشان اللوحة تفتح على المنيو الحالي، " +
+              "وبعدها اعمل التعديل اللي كنت عايزه عادي."
           );
         const baseSha = read(DRAFT_BASE, null)?.sha || "";
         const remote = await readRepoFile("items.json");
@@ -374,7 +376,14 @@ export function Admin({ published }) {
   }
 
   function restore() {
-    if (!confirm("استرجاع النسخة المنشورة وإلغاء المسودات؟")) return;
+    if (!confirm("استرجاع النسخة المنشورة؟ مسودتك الحالية بتتحفظ في نسخة احتياطية على الجهاز قبل ما تتشال.")) return;
+    // بنحفظ المسودة القديمة الأول: مفيش شغل يضيع، ومش بنطلب منه يمسح حاجة.
+    const old = read(DRAFT, null);
+    if (old) {
+      try {
+        store(DRAFT_BACKUP, { at: new Date().toISOString(), base: read(DRAFT_BASE, null), data: old });
+      } catch {}
+    }
     localStorage.removeItem(DRAFT);
     localStorage.removeItem(DRAFT_BASE);
     localStorage.removeItem(DRAFT_SNAPSHOT);
@@ -385,7 +394,7 @@ export function Admin({ published }) {
     setDirty(clean);
     setData(structuredClone(published));
     loadZones().then((z) => setZones(z));
-    setMsg("رجعت للنسخة المنشورة.");
+    setMsg(old ? "رجعت للنسخة المنشورة. مسودتك القديمة محفوظة في نسخة احتياطية على الجهاز." : "رجعت للنسخة المنشورة.");
   }
 
   if (!unlocked)
@@ -469,6 +478,19 @@ export function Admin({ published }) {
               return "";
             }
           })()}
+          backupAt={(() => {
+            const at = read(DRAFT_BACKUP, null)?.at;
+            if (!at) return "";
+            try {
+              return new Date(at).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" });
+            } catch {
+              return "";
+            }
+          })()}
+          onExportBackup={() => {
+            const b = read(DRAFT_BACKUP, null);
+            if (b?.data) download("latinoo-draft-backup.json", JSON.stringify(b.data, null, 2));
+          }}
         />
       )}
       {tokenOpen && (
