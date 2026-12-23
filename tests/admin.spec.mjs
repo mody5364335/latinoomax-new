@@ -123,6 +123,37 @@ test("admin: publishing after the site moved on keeps the newer version and appl
   expect(problems).toEqual([]);
 });
 
+test("admin: a price change publishes that price and keeps every curated field", async ({ page }) => {
+  const problems = [],
+    puts = [];
+  await openAdmin(page, problems);
+  await mockGithub(page, SERVED_SHA, puts);
+  // تعديل عادي من اللوحة: سعر صنف واحد
+  await page.locator(".nav-item").nth(1).click();
+  await page.locator(".item-main").first().click();
+  await page.locator(".sheet input[type=number]").first().fill("777");
+  await page.getByRole("button", { name: "حفظ الصنف" }).click();
+  await expect(page.locator(".sheet")).toHaveCount(0);
+  await page.getByRole("button", { name: "نشر التعديلات" }).first().click();
+  await expect(page.locator(".flash")).toContainText("اتنشر.");
+  expect(puts).toHaveLength(1);
+  const sent = JSON.parse(Buffer.from(puts[0].content, "base64").toString());
+  const was = JSON.parse(itemsBytes);
+  // السعر بس اللي اتغير
+  const edited = sent.items.filter((i) => i.price === 777);
+  expect(edited).toHaveLength(1);
+  expect(was.items.find((i) => i.id === edited[0].id).price).not.toBe(777);
+  // وكل حاجة تانية زي ما هي: صور المطعم، أوصاف المطبخ، الأصناف المخفية، تركيب الإضافات، الترتيب
+  expect(sent.items.map((i) => i.id)).toEqual(was.items.map((i) => i.id));
+  expect(sent.items.map((i) => i.image)).toEqual(was.items.map((i) => i.image));
+  expect(sent.items.map((i) => i.description)).toEqual(was.items.map((i) => i.description));
+  expect(sent.items.map((i) => i.available)).toEqual(was.items.map((i) => i.available));
+  expect(sent.items.map((i) => (i.addonIds || []).join(","))).toEqual(was.items.map((i) => (i.addonIds || []).join(",")));
+  expect(sent.items.map((i) => i.group || "")).toEqual(was.items.map((i) => i.group || ""));
+  expect(sent.settings).toEqual(was.settings);
+  expect(problems).toEqual([]);
+});
+
 test("admin: a draft with no base snapshot cannot publish (the Dec 22 wipe)", async ({ page }) => {
   const problems = [],
     puts = [];
