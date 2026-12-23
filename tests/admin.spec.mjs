@@ -23,21 +23,27 @@ async function openAdmin(page, problems) {
   await page.goto("/admin/");
   // التوكن بيتحفظ في التاب ده بس (لوحة النشر بتطلبه مرة واحدة)، فبنحطه قبل النشر
   await page.evaluate(() => sessionStorage.setItem("latino-gh-token-v1", "ghp_test_token"));
+  await login(page);
+}
+
+async function login(page) {
   await page.fill("input[name=username]", "tester");
   await page.fill("input[name=password]", "correct horse battery");
   await page.locator("form button.primary").click();
   await expect(page.locator(".nav-item").first()).toBeVisible();
 }
 
-// Fake GitHub API: GET returns `remoteSha`, PUT records the request body.
-async function mockGithub(page, remoteSha, puts) {
+// Fake GitHub API: GET returns `remoteSha` and the file content, PUT records the request body.
+async function mockGithub(page, remoteSha, puts, content = JSON.parse(itemsBytes)) {
   await page.route("https://api.github.com/**", async (route) => {
     const req = route.request();
     if (req.method() === "PUT") {
       puts.push(JSON.parse(req.postData()));
       return route.fulfill({ json: { content: { sha: "newsha000" } } });
     }
-    return route.fulfill({ json: { sha: remoteSha } });
+    return route.fulfill({
+      json: { sha: remoteSha, encoding: "base64", content: Buffer.from(JSON.stringify(content)).toString("base64") },
+    });
   });
 }
 
@@ -93,15 +99,47 @@ test("admin: Excel import works, draft remembers its base, publish sends the mat
   expect(problems).toEqual([]);
 });
 
-test("admin: publish is refused when the site changed after the draft was started", async ({ page }, info) => {
+test("admin: publishing after the site moved on keeps the newer version and applies only the draft's edits", async ({ page }, info) => {
   const problems = [],
     puts = [];
+  // الموقع اتطور بعد ما المسودة بدأت: صورة منسقة وخانة جديدة على الموقع مش موجودة في اللوحة
+  const newer = JSON.parse(itemsBytes);
+  newer.items[0].image = "photos/web/curated.webp";
+  newer.items[0].ingredients = ["جبنة", "لحمة"];
   await openAdmin(page, problems);
-  await mockGithub(page, "someone-else-published-0000000000000000", puts);
+  await mockGithub(page, "someone-else-published-0000000000000000", puts, newer);
   await importExcel(page, info.outputDir);
   await expect.poll(() => page.evaluate(() => !!localStorage.getItem("latino-draft-base-v1"))).toBe(true);
   await page.getByRole("button", { name: "نشر التعديلات" }).first().click();
-  await expect(page.locator(".flash.bad")).toContainText("الموقع اتعدل بعد ما بدأت المسودة");
+  await expect(page.locator(".flash")).toContainText("اتنشر.");
+  await expect(page.locator(".flash")).toContainText("الموقع كان اتعدل بعد ما بدأت المسودة");
+  expect(puts).toHaveLength(1);
+  const sent = JSON.parse(Buffer.from(puts[0].content, "base64").toString());
+  // التعديل اللي في اللوحة اتنشر
+  expect(sent.items[0].price).toBe(4321);
+  // وحاجة اللوحة ما شايفهاش فضلت زي ما هي على الموقع
+  expect(sent.items[0].image).toBe("photos/web/curated.webp");
+  expect(sent.items[0].ingredients).toEqual(["جبنة", "لحمة"]);
+  expect(problems).toEqual([]);
+});
+
+test("admin: a draft with no base snapshot cannot publish (the Dec 22 wipe)", async ({ page }) => {
+  const problems = [],
+    puts = [];
+  await openAdmin(page, problems);
+  await mockGithub(page, SERVED_SHA, puts);
+  // جهاز عليه مسودة قديمة من قبل ما اللوحة تسجل نسخة الأساس: صور Foodics وأوصاف قديمة
+  const old = JSON.parse(itemsBytes);
+  old.items = old.items.map((i) => ({ ...i, image: "https://foodics.example/" + i.id + ".jpeg" }));
+  await page.evaluate((draft) => {
+    localStorage.setItem("latino-draft-v1", JSON.stringify(draft));
+    localStorage.setItem("latino-admin-dirty-v1", JSON.stringify({ items: true, zones: false }));
+    localStorage.removeItem("latino-draft-snapshot-v1");
+  }, old);
+  await page.reload();
+  await login(page);
+  await page.getByRole("button", { name: "نشر التعديلات" }).first().click();
+  await expect(page.locator(".flash.bad")).toContainText("قديمة");
   expect(puts).toHaveLength(0);
   expect(problems).toEqual([]);
 });
