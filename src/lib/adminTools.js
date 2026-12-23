@@ -75,6 +75,34 @@ export function setToken(token) {
   return t;
 }
 
+// يقرأ أي ملف من الريبو بتوكن النشر: بيرجّع المحتوى الحالي و sha بتاعه.
+// ده اللي النشر بيدمج عليه، عشان أي حاجة اللوحة مش شايفاها تفضل زي ما هي.
+export async function readRepoFile(path) {
+  let token = jar().getItem(GH_TOKEN);
+  if (!token) {
+    const e = Error("NEED_TOKEN");
+    e.needsToken = true;
+    throw e;
+  }
+  const api = `https://api.github.com/repos/${GH_REPO}/contents/${path}`;
+  let r = await fetch(api, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+    cache: "no-store",
+  });
+  if (r.status === 401 || r.status === 403 || r.status === 404) {
+    forgetToken();
+    throw Error("التوكن مش شغال أو معندوش صلاحية الكتابة على الريبو");
+  }
+  if (!r.ok) throw Error("تعذر قراءة الملف الحالي من GitHub");
+  let body = await r.json();
+  let text = "";
+  if (body.content && body.encoding === "base64") {
+    let bin = atob(String(body.content).replace(/\s/g, ""));
+    text = new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  }
+  return { sha: body.sha, text, data: text ? JSON.parse(text) : null };
+}
+
 // ينشر أي ملف في الريبو (items.json أو zones.json). نفس حماية المسودة القديمة:
 // لو الملف اتغير على GitHub بعد ما المسودة بدأت، النشر بيترفض بدل ما يمسح تعديل أحدث.
 export async function publishFile(path, body, baseSha) {
@@ -101,6 +129,7 @@ export async function publishFile(path, body, baseSha) {
   }
   if (
     !baseSha &&
+    path === "zones.json" &&
     !confirm("المسودة دي قديمة ومش قادر أتأكد إن الموقع ماتعدلش بعدها. النشر ممكن يمسح تعديل أحدث. تكمل؟")
   ) {
     throw Error("اتلغى النشر");
