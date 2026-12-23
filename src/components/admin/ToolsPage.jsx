@@ -2,7 +2,7 @@ import React from "react";
 import { defaults } from "../../lib/defaults.js";
 import { forgetToken, hasToken } from "../../lib/adminTools.js";
 
-export function ToolsPage({ s, onSettings, onExport, onImport, onRestore, msg, err, dirty, onPublish, busy, draftAt }) {
+export function ToolsPage({ s, onSettings, onExport, onImport, onRestore, msg, err, dirty, onPublish, busy, draftAt, backupAt, onExportBackup }) {
   return (
     <div className="page">
       <div className="page-head">
@@ -54,6 +54,20 @@ export function ToolsPage({ s, onSettings, onExport, onImport, onRestore, msg, e
           بيتمسح أول ما تقفل التاب. القفل المحلي للوحة مش حماية سيرفر: أي حد عنده التوكن ووصول للريبو هو اللي بينشر.
         </p>
       </section>
+
+      {backupAt && (
+        <section className="card">
+          <div className="card-head">
+            <h2>نسخة احتياطية</h2>
+          </div>
+          <p className="muted">
+            مسودة قديمة محفوظة على الجهاز من {backupAt}. مش بتتنشر ومش بتأثر على المنيو، وبتفضل هنا لحد ما تمحيها.
+          </p>
+          <button className="secondary" onClick={onExportBackup}>
+            تصدير المسودة القديمة
+          </button>
+        </section>
+      )}
 
       <section className="card">
         <div className="card-head">
